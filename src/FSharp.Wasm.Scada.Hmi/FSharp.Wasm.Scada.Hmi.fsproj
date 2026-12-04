@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- FSharp.Wasm.Scada.Hmi: what a process picture is drawn with, on a 2D canvas through the runtime's Browser.Canvas: the brand as the page has it (read from its CSS custom properties, so the
-       page's theme is the picture's theme), numbers and text for values, and the parts of a plant (belt, roll, tank, pipe, valve, motor, lamp, gauge).  It draws; what a value is worth, when it
+       page's theme is the picture's theme), numbers and text for values, and the parts of a plant (belt, roll, tank, pipe, valve, lamp, readout), and what a page of them needs (its elements and canvases, each looked up once).  It draws; what a value is worth, when it
        alarms and what a controller does with it is FSharp.Wasm.Telemetry and FSharp.Wasm.Plc. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Draw.fs" />
+    <Compile Include="Page.fs" />
   </ItemGroup>
 </Project>

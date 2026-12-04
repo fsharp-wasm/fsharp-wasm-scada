@@ -14,6 +14,7 @@ open Browser.Events
 open Browser.Timing
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Hmi.Draw
+open FSharp.Wasm.Scada.Hmi.Page
 
 // ── tags ───────────────────────────────────────────────────────────
 
@@ -196,17 +197,11 @@ let toneColor (b: Brand) (s: State) : string =
 
 let blinks (s: State) : bool = Alarm.needsAttention s && (int (t * 2.0)) % 2 = 0
 
-/// a reading next to the part of the plant that it belongs to: the name, the value, and the tone of its alarm
+/// a reading next to the part of the plant it belongs to: the name, the value, and the tone of its alarm
 let reading (c: Context2D) (b: Brand) (i: int) (x: float) (y: float) : unit =
     let def = (tagsOf plant).[i]
     let s = alarms.[i]
-    let tone = toneColor b s
-    let w = 130.0
-    let ground = if blinks s then tone else b.Surface
-    let ink = if blinks s then b.OnPrimary else b.Text
-    box c x y w 40.0 8.0 ground tone
-    text c b def.Name (x + 8.0) (y + 15.0) 11 (if blinks s then b.OnPrimary else b.Muted) "left"
-    text c b (fmt def.Decimals values.[i] + " " + def.Unit) (x + 8.0) (y + 33.0) 15 ink "left"
+    readout c b def.Name (fmt def.Decimals values.[i] + " " + def.Unit) x y (toneColor b s) (blinks s)
 
 
 let drawMining (c: Context2D) (b: Brand) : unit =
@@ -455,12 +450,7 @@ let drawSand (c: Context2D) (b: Brand) : unit =
         rotate c -0.7
         belt c b 0.0 0.0 260.0 14.0 (t * 30.0 * run) (feed > 5.0))
     // the water that washes the screen: a pipe with nozzles; the less water, the thinner the spray
-    setStrokeStyle c b.Control
-    setLineWidth c 3.0
-    beginPath c
-    moveTo c 460.0 198.0
-    lineTo c 640.0 198.0
-    stroke c
+    pipe c b [ (460.0, 198.0); (640.0, 198.0) ] 0.0 0.0 b.Signal
     setStrokeStyle c b.Signal
     setLineWidth c 2.0
     for k in 0 .. 7 do
@@ -524,16 +514,7 @@ let drawSand (c: Context2D) (b: Brand) : unit =
     pile 790.0 80.0 62.0 b.Surface
     pile 700.0 80.0 52.0 b.Line
     // the settling pond for the slurry, and the pipe that brings it
-    setStrokeStyle c b.Muted
-    setLineWidth c 3.0
-    setLineDash c [ 8.0; 6.0 ]
-    setLineDashOffset c (-(t * 40.0 * spray))
-    beginPath c
-    moveTo c 485.0 276.0
-    lineTo c 420.0 380.0
-    lineTo c 385.0 430.0
-    stroke c
-    setLineDash c []
+    pipe c b [ (485.0, 276.0); (420.0, 380.0); (385.0, 430.0) ] spray (t * 40.0 * spray) b.Muted
     tank c b t 330.0 428.0 110.0 42.0 (values.[3] / 100.0) b.Muted
     text c b "loader" 70.0 492.0 12 b.Muted "center"
     text c b "hopper" 240.0 492.0 12 b.Muted "center"
@@ -582,12 +563,12 @@ let renderTable () : unit =
                 | ActiveAcknowledged -> levelText s.Level + ", acknowledged"
                 | ReturnedUnacknowledged -> "back to normal, to acknowledge"
             "<tr><th scope=\"row\">" + d.Name + "</th><td class=\"num\">" + fmt d.Decimals values.[i] + " " + d.Unit + "</td><td><span class=\"pill " + pillClass s + "\">" + state + "</span></td></tr>" ]
-    setHtml (Element.ofId "tags") (String.concat "" rows)
+    setHtml (el "tags") (String.concat "" rows)
     let lines = log |> List.map (fun l -> "<li>" + l + "</li>")
-    setHtml (Element.ofId "log") (String.concat "" lines)
+    setHtml (el "log") (String.concat "" lines)
     let needing = alarms |> Array.filter Alarm.needsAttention |> Array.length
-    setText (Element.ofId "attention") (if needing = 0 then "No alarm needs attention" else string needing + (if needing = 1 then " alarm needs attention" else " alarms need attention"))
-    setText (Element.ofId "clock") (plantName plant + " — " + clock t)
+    setText (el "attention") (if needing = 0 then "No alarm needs attention" else string needing + (if needing = 1 then " alarm needs attention" else " alarms need attention"))
+    setText (el "clock") (plantName plant + " — " + clock t)
 
 let mutable last = 0.0
 let mutable sinceTable = 1.0
@@ -604,7 +585,7 @@ let rec frame () : unit =
     if sinceBrand > 1.0 then
         brand <- readBrand ()
         sinceBrand <- 0.0
-    let c = getContext (Element.ofId "plant")
+    let c = canvas "plant"
     withState c (fun () ->
         translate c 0.0 (-top)
         match plant with
@@ -621,20 +602,20 @@ let rec frame () : unit =
 let choose (p: Plant) (id: string) : unit =
     select p
     for other in [ "mining"; "board"; "bottling"; "sand" ] do
-        setAttr (Element.ofId other) "aria-pressed" (if other = id then "true" else "false")
+        setAttr (el other) "aria-pressed" (if other = id then "true" else "false")
     renderTable ()
 
 let start () : unit =
-    onClick (Element.ofId "mining") (fun () -> choose Mining "mining")
-    onClick (Element.ofId "board") (fun () -> choose Board "board")
-    onClick (Element.ofId "bottling") (fun () -> choose Bottling "bottling")
-    onClick (Element.ofId "sand") (fun () -> choose Sand "sand")
-    onClick (Element.ofId "acknowledge") (fun () -> acknowledgeAll ())
-    onClick (Element.ofId "provoke") (fun () -> faultAt <- t)
-    onClick (Element.ofId "pause") (fun () ->
+    onClick (el "mining") (fun () -> choose Mining "mining")
+    onClick (el "board") (fun () -> choose Board "board")
+    onClick (el "bottling") (fun () -> choose Bottling "bottling")
+    onClick (el "sand") (fun () -> choose Sand "sand")
+    onClick (el "acknowledge") (fun () -> acknowledgeAll ())
+    onClick (el "provoke") (fun () -> faultAt <- t)
+    onClick (el "pause") (fun () ->
         paused <- not paused
-        setText (Element.ofId "pause") (if paused then "Resume" else "Pause")
-        setAttr (Element.ofId "pause") "aria-pressed" (if paused then "true" else "false"))
+        setText (el "pause") (if paused then "Resume" else "Pause")
+        setAttr (el "pause") "aria-pressed" (if paused then "true" else "false"))
     select Mining
     last <- highNow ()
     renderTable ()

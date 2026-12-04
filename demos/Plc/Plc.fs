@@ -16,6 +16,7 @@ open Browser.Events
 open Browser.Timing
 open FSharp.Wasm.Plc
 open FSharp.Wasm.Scada.Hmi.Draw
+open FSharp.Wasm.Scada.Hmi.Page
 
 // ── the controller ─────────────────────────────────────────────────
 
@@ -125,21 +126,6 @@ let slot (n: int) : int = (head - filled + n + samples) % samples
 
 let mutable brand : Brand = readBrand ()
 
-let lamp (c: Context2D) (b: Brand) (x: float) (y: float) (label: string) (on: bool) (color: string) : unit =
-    circle c x y 9.0
-    setFillStyle c (if on then color else b.Raised)
-    fill c
-    setStrokeStyle c (if on then color else b.Control)
-    setLineWidth c 2.0
-    stroke c
-    text c b label (x + 16.0) (y + 4.0) 12 b.Text "left"
-
-/// a reading beside the part it belongs to
-let reading (c: Context2D) (b: Brand) (name: string) (value: string) (x: float) (y: float) : unit =
-    box c x y 124.0 40.0 8.0 b.Surface b.Control
-    text c b name (x + 8.0) (y + 15.0) 11 b.Muted "left"
-    text c b value (x + 8.0) (y + 33.0) 15 b.Text "left"
-
 let pile (c: Context2D) (x: float) (tonnes: float) (color: string) : unit =
     let h = 8.0 + 62.0 * clamp 0.0 1.0 (tonnes / 60.0)
     beginPath c
@@ -205,12 +191,7 @@ let drawPlant (c: Context2D) (b: Brand) : unit =
         belt c b 0.0 0.0 260.0 14.0 phase (run > 0.0))
     // the screen shakes with its speed; the water that washes it falls from a pipe with nozzles
     let shake = 2.0 * screenSpeed * Math.Sin(plantTime * 60.0)
-    setStrokeStyle c b.Control
-    setLineWidth c 3.0
-    beginPath c
-    moveTo c 460.0 198.0
-    lineTo c 640.0 198.0
-    stroke c
+    pipe c b [ (460.0, 198.0); (640.0, 198.0) ] 0.0 0.0 b.Signal
     setStrokeStyle c b.Signal
     setLineWidth c 2.0
     for k in 0 .. 7 do
@@ -254,45 +235,10 @@ let drawPlant (c: Context2D) (b: Brand) : unit =
     pile c 790.0 stock.[1] b.Surface
     pile c 880.0 stock.[2] b.Raised
     // the pond for the slurry, the pipe that brings it, and the drain valve with the pipe behind it
-    setStrokeStyle c b.Muted
-    setLineWidth c 3.0
-    setLineDash c [ 8.0; 6.0 ]
-    setLineDashOffset c (-(plantTime * 40.0 * spray))
-    beginPath c
-    moveTo c 485.0 276.0
-    lineTo c 420.0 380.0
-    lineTo c 385.0 430.0
-    stroke c
-    setLineDash c []
+    pipe c b [ (485.0, 276.0); (420.0, 380.0); (385.0, 430.0) ] spray (plantTime * 40.0 * spray) b.Muted
     tank c b plantTime 330.0 428.0 110.0 42.0 (pond / 100.0) b.Muted
-    setStrokeStyle c b.Control
-    setLineWidth c 4.0
-    beginPath c
-    moveTo c 440.0 452.0
-    lineTo c 470.0 452.0
-    stroke c
-    // the valve: two triangles, the gap says how far it is open
-    let gap = 3.0 + 7.0 * outs.Valve
-    for side in [ -1.0; 1.0 ] do
-        beginPath c
-        moveTo c (470.0 + side * gap) 452.0
-        lineTo c (470.0 + side * (gap + 14.0)) 442.0
-        lineTo c (470.0 + side * (gap + 14.0)) 462.0
-        closePath c
-        setFillStyle c (if outs.Valve > 0.02 then b.Signal else b.Raised)
-        fill c
-        setStrokeStyle c b.Control
-        setLineWidth c 2.0
-        stroke c
-    setStrokeStyle c b.Signal
-    setLineWidth c 3.0
-    setLineDash c [ 6.0; 5.0 ]
-    setLineDashOffset c (-(plantTime * 50.0))
-    beginPath c
-    moveTo c 500.0 452.0
-    lineTo c 560.0 452.0
-    if outs.Valve > 0.05 then stroke c
-    setLineDash c []
+    pipe c b [ (440.0, 452.0); (560.0, 452.0) ] outs.Valve (plantTime * 50.0) b.Signal
+    valve c b 470.0 452.0 13.0 outs.Valve b.Signal
     text c b "loader" 70.0 492.0 12 b.Muted "center"
     text c b "hopper" 240.0 492.0 12 b.Muted "center"
     text c b "pond" 385.0 492.0 12 b.Muted "center"
@@ -300,10 +246,10 @@ let drawPlant (c: Context2D) (b: Brand) : unit =
     text c b "0/2" 700.0 492.0 12 b.Muted "center"
     text c b "2/8" 790.0 492.0 12 b.Muted "center"
     text c b "8/16" 880.0 492.0 12 b.Muted "center"
-    reading c b "Hopper" (fmt 0 hopper + " %") 150.0 262.0
-    reading c b "Screen current" (fmt 1 (screenCurrent () / 10.0) + " A") 420.0 140.0
-    reading c b "Pond" (fmt 0 pond + " %") 330.0 380.0
-    reading c b "Drain valve" (fmt 0 (outs.Valve * 100.0) + " % open") 470.0 400.0
+    readout c b "Hopper" (fmt 0 hopper + " %") 150.0 262.0 b.Control false
+    readout c b "Screen current" (fmt 1 (screenCurrent () / 10.0) + " A") 420.0 140.0 b.Control false
+    readout c b "Pond" (fmt 0 pond + " %") 330.0 380.0 b.Control false
+    readout c b "Drain valve" (fmt 0 (outs.Valve * 100.0) + " % open") 470.0 384.0 b.Control false
     // the lamps are the outputs of the controller, in the words of the program
     lamp c b 40.0 168.0 "screenMotor" outs.Screen b.Success
     lamp c b 40.0 192.0 "feeder" outs.Feeder b.Success
@@ -371,10 +317,6 @@ let drawTrend (c: Context2D) (b: Brand) : unit =
     text c b "a minute of the plant" (left + plotW) 12.0 11 b.Muted "right"
 
 // ── the page ───────────────────────────────────────────────────────
-
-let el (id: string) : Element = Element.ofId id
-
-let esc (s: string) : string = s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
 
 let mutable original = ""
 let mutable pickerKey = ""
@@ -485,12 +427,12 @@ let rec frame () : unit =
     if sinceBrand > 1.0 then
         brand <- readBrand ()
         sinceBrand <- 0.0
-    let c = getContext (el "plant")
+    let c = canvas "plant"
     withState c (fun () ->
         translate c 0.0 (-top)
         drawPlant c brand)
     banner c brand
-    drawTrend (getContext (el "trend")) brand
+    drawTrend (canvas "trend") brand
     if sinceTable > 0.4 then
         renderController ()
         renderTags ()
