@@ -1,0 +1,12 @@
+fsharp-wasm-scada
+Copyright 2026 The fsharp-wasm contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Provenance: FSharp.Wasm.Plc and FSharp.Wasm.Telemetry (with their tests) were written in fsharp-wasm-core and moved here; their history up to the move is in that repository
+(Plc: its commit 6eb5406; Telemetry: its history before 2026-12-04).  The HMI drawing code (FSharp.Wasm.Scada.Hmi) and the SCADA demos were written in fsharp-wasm-runtime (demos/scada,
+demos/common) and moved here.
+
+Components that are not part of this work and keep their own licence:
+  lib/fsharp-wasm-core, lib/graphics, lib/runtime, lib/wasmecto   git submodules (Apache-2.0)
+(The compiler, fsharp-wasm, is not part of this repository; it is used as a release binary or a checkout.)

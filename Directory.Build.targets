@@ -1,0 +1,11 @@
+<Project>
+  <!-- After the project: IsPackable is set by the project itself, so what depends on it is decided here (Directory.Build.props runs before the project body). -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <PackageTags>fsharp;webassembly;wasm;wasmgc;fsharp-wasm;$(PackageTags)</PackageTags>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+  <!-- A library that depends on the base library hands the build assets of the package on (the build/ props that put its sources into a program). -->
+  <ItemGroup>
+    <ProjectReference Update="$(MSBuildThisFileDirectory)lib/fsharp-wasm-core/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" PrivateAssets="none" />
+  </ItemGroup>
+</Project>

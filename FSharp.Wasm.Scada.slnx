@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
+    <Project Path="src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Scada.Tests/Scada.Tests.fsproj" />
+    <Project Path="tests/Scada.WasmTests/Scada.WasmTests.fsproj" />
+  </Folder>
+</Solution>

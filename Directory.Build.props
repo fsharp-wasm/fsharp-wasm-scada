@@ -1,0 +1,24 @@
+<Project>
+  <!-- What is common to the libraries (FSharp.Wasm.Plc, FSharp.Wasm.Telemetry, FSharp.Wasm.Scada.*): a project opts in to packaging with <IsPackable>true</IsPackable>, tests and demos do not.
+       `bash build/pack.sh [version]` packs them; nothing is published by it. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Version Condition="'$(Version)' == ''">0.1.0-preview</Version>
+    <Authors>The fsharp-wasm contributors</Authors>
+    <Copyright>Copyright 2026 The fsharp-wasm contributors</Copyright>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)' == ''">Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/fsharp-wasm/fsharp-wasm-scada</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/fsharp-wasm/fsharp-wasm-scada</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- A package carries its sources too: a program compiled by fsharp-wasm compiles the libraries it uses together with its own code (the dll is for .NET).
+       The `fable/` folder is where the front end's project cracker looks for them. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <Content Include="*.fsproj;*.props;**/*.fs" Exclude="obj/**;bin/**" Pack="true" PackagePath="fable/" />
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE;$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>
