@@ -2,6 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <Project Path="src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
+    <Project Path="src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
+  </Folder>
+  <Folder Name="/demos/">
+    <Project Path="demos/Scada/Scada.fsproj" />
+    <Project Path="demos/Plc/Plc.fsproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Scada.Tests/Scada.Tests.fsproj" />

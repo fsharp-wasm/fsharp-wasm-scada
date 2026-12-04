@@ -16,6 +16,8 @@ that edits, downloads, watches and forces a program. The same sources run under 
 |---|---|
 | `src/FSharp.Wasm.Plc` | the soft PLC: lexer, parser with positions and error recovery, a type check after the standard, scan cycles of cyclic tasks on a clock the caller gives, the standard function blocks (TON, TOF, TP, R_TRIG, F_TRIG, SR, RS, CTU, CTD, CTUD, PID), the process image (`AT %IX0.0`), watching, writing and forcing, online change; the tasks are processes under the supervisor of `FSharp.Wasm.Actors` ([docs/plc.md](docs/plc.md)) |
 | `src/FSharp.Wasm.Telemetry` | samples with a quality, limits with a deadband and a delay, the life of an alarm after ISA-18.2, the compression of a history ([docs/telemetry.md](docs/telemetry.md)) |
+| `src/FSharp.Wasm.Scada.Hmi` | what a process picture is drawn with on a 2D canvas (through the runtime's `Browser.Canvas`): the brand as the page has it, numbers and text for values, the parts of a plant |
+| `demos/Scada`, `demos/Plc` | the control room of four plants (alarms from Telemetry) and a sand sorting plant run by a Structured Text program (the controller is the PLC); the pages are in fsharp-wasm-runtime, which builds the modules from here (`FSHARP_WASM_SCADA_DIR`) |
 | `tests/Scada.Tests`, `tests/Scada.WasmTests` | the suites, written with Wasmecto: run under .NET and compiled to WebAssembly GC, the same sources |
 | `lib/fsharp-wasm-core`, `lib/graphics`, `lib/runtime`, `lib/wasmecto` | submodules: the base library and the supervisor, the instruments and charts, the JavaScript glue, the test framework |
 
@@ -26,11 +28,13 @@ git submodule update --init
 source build/env.sh                                    # FSHARP_WASM_CORE_DIR
 
 bash build/test.sh dotnet                              # the suites under .NET
+dotnet build FSharp.Wasm.Scada.slnx -c Release         # libraries and demos under .NET
 
 # as WebAssembly GC: a compiler, and wasm-tools on the PATH
 export FSHARP_WASM_BIN=/path/to/fsharp-wasm            # the binary of a release, or
 export FSHARP_WASM_DIR=/path/to/fsharp-wasm            # a checkout (needs FSHARP_COMPILER, the patched fsc.dll)
 bash build/test.sh wasm
+bash build/build.sh                                    # dist/demos/<Name>/<Name>.wasm
 ```
 
 The compiler is deliberately not a submodule: the siblings of fsharp-wasm take it as a release binary.

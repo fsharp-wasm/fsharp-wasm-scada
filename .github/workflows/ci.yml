@@ -85,3 +85,10 @@ jobs:
           FSHARP_WASM_DIR: ${{ github.workspace }}/compiler
           FSHARP_COMPILER: ${{ github.workspace }}/compiler/vendor/fsharp/artifacts/bin/fsc/Release/net10.0/fsc.dll
         run: bash build/test.sh wasm
+
+      # the demos as modules: they must compile and validate (their pages and behaviour are checked in fsharp-wasm-runtime, which builds them from here)
+      - name: Demos as WebAssembly GC
+        env:
+          FSHARP_WASM_DIR: ${{ github.workspace }}/compiler
+          FSHARP_COMPILER: ${{ github.workspace }}/compiler/vendor/fsharp/artifacts/bin/fsc/Release/net10.0/fsc.dll
+        run: bash build/build.sh

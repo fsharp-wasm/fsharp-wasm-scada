@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A sand sorting plant run by a Structured Text program: the controller is FSharp.Wasm.Plc (scan cycles, the supervisor of the tasks from FSharp.Wasm.Actors), the picture is drawn with
+       FSharp.Wasm.Scada.Hmi.  The page that hosts the module is demos/plc/index.html of fsharp-wasm-runtime. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Demo.Plc</AssemblyName>
+    <NoWarn>$(NoWarn);NU1900</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../lib/runtime/src/FSharpWasmRuntime.fsproj" />
+    <ProjectReference Include="../../src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
+    <ProjectReference Include="../../src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
+    <Compile Include="Plc.fs" />
+  </ItemGroup>
+
+</Project>
