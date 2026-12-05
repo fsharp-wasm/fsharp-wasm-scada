@@ -4,6 +4,6 @@ module FSharp.Wasm.Scada.Tests.WasmTestsMain
 
 open Wasmecto.Runner
 
-do register (FSharp.Wasm.Scada.Tests.TelemetryTests.suites @ FSharp.Wasm.Scada.Tests.PlcTests.suites)
+do register (FSharp.Wasm.Scada.Tests.TelemetryTests.suites @ FSharp.Wasm.Scada.Tests.PlcTests.suites @ FSharp.Wasm.Scada.Tests.MiningTests.suites)
 
 let wasmecto_run () : int = runRegistered ()

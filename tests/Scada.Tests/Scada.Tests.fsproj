@@ -11,11 +11,13 @@
   <ItemGroup>
     <Compile Include="TelemetryTests.fs" />
     <Compile Include="PlcTests.fs" />
+    <Compile Include="MiningTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <ProjectReference Include="../../src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
+    <ProjectReference Include="../../src/FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
     <ProjectReference Include="../../lib/wasmecto/src/Wasmecto.fsproj" />
   </ItemGroup>
 </Project>

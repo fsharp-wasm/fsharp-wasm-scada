@@ -3,6 +3,7 @@
     <Project Path="src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <Project Path="src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
+    <Project Path="src/FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
   </Folder>
   <Folder Name="/demos/">
     <Project Path="demos/Scada/Scada.fsproj" />

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FSharp.Wasm.Scada.Mining: the plant of a copper concentrator, without a picture: the field (a process model with its mass balance, drives with their protection, disturbances), the controller
+       (a Structured Text program that FSharp.Wasm.Plc runs: interlocks, start and stop sequences, control loops), the tag database with its alarms, and the plant that joins them.  The same code runs under .NET (the
+       tests) and as WebAssembly GC (the control room in the browser); what it does not know is how it is drawn: that is FSharp.Wasm.Scada.Mining.Hmi. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FSharp.Wasm.Scada.Mining</RootNamespace>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
+    <ProjectReference Include="../FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Drives.fs" />
+    <Compile Include="Process.fs" />
+    <Compile Include="Points.fs" />
+    <Compile Include="Control.fs" />
+    <Compile Include="Plant.fs" />
+  </ItemGroup>
+</Project>
