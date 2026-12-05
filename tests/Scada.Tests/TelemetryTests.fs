@@ -131,4 +131,77 @@ let historian =
             Expect.equal (Historian.deadband 1.0 0.0 q |> Array.map (fun s -> s.Time)) [| 0.0; 2.0; 3.0; 4.0 |] "both changes of quality"
     ]
 
-let suites = [ level; alarm; historian ]
+// ---- the alarm system of a plant --------------------------------------------------------------------------------------------------------------------------------------------------
+
+let private plant : Tag[] =
+    let hi (h: float) (hh: float) = Tag.limits None None (Some h) (Some hh) 0.0 0.0
+    [| Tag.make "PI-101" "Lube pressure" "Crushing" "kPa" 0 (0.0, 400.0) (Tag.limits (Some 50.0) (Some 100.0) None None 0.0 0.0) Priority.High
+       Tag.make "TI-301" "Bearing temperature" "Milling" "C" 1 (0.0, 120.0) (hi 80.0 90.0) Priority.Critical
+       Tag.make "LI-302" "Sump level" "Milling" "%" 0 (0.0, 100.0) (hi 85.0 95.0) Priority.Medium
+       Tag.make "FI-501" "Flow" "Thickening" "m3/h" 0 (0.0, 900.0) (hi 700.0 800.0) Priority.Low
+       Tag.reading "JI-301" "Mill power" "Milling" "kW" 0 (0.0, 12000.0) |]
+
+/// The readings of every tag at `time`; what is not named is normal.
+let private readings (overrides: (string * float) list) : float[] =
+    plant |> Array.map (fun t ->
+        match overrides |> List.tryFind (fun (id, _) -> id = t.Id) with
+        | Some (_, v) -> v
+        | None -> (match t.Id with "PI-101" -> 250.0 | "TI-301" -> 60.0 | "LI-302" -> 50.0 | "FI-501" -> 400.0 | _ -> 8000.0))
+
+let private run (steps: (float * (string * float) list) list) : Alarms =
+    steps |> List.fold (fun a (time, o) -> Alarms.step time (readings o) [||] a) (Alarms.create plant)
+
+let private ids (a: Alarms) (xs: int list) : string list = xs |> List.map (fun i -> a.Tags.[i].Id)
+
+let alarms =
+    testList "Telemetry.Alarms" [
+        testCase "a plant at rest has no alarm, and nothing is in the journal" <| fun () ->
+            let a = run [ (1.0, []); (2.0, []) ]
+            Expect.equal (Alarms.summary a) [] "no summary"
+            Expect.equal (Alarms.countAll a) { Active = 0; Unacknowledged = 0; Worst = None } "no counts"
+            Expect.equal a.Journal [] "no journal"
+        testCase "the summary puts what needs a person first, then the more important, then the newer" <| fun () ->
+            // 1 s: a low-priority alarm, 2 s: a critical one, 3 s: a medium one; the low one is acknowledged at 3.5 s
+            let a = run [ (1.0, [ "FI-501", 750.0 ]); (2.0, [ "FI-501", 750.0; "TI-301", 85.0 ]); (3.0, [ "FI-501", 750.0; "TI-301", 85.0; "LI-302", 90.0 ]) ]
+            let a = Alarms.acknowledge 3.5 "FI-501" a
+            Expect.equal (ids a (Alarms.summary a)) [ "TI-301"; "LI-302"; "FI-501" ] "critical, medium, then the one that is acknowledged"
+            Expect.equal (Alarms.countAll a) { Active = 3; Unacknowledged = 2; Worst = Some Priority.Critical } "three active, two to acknowledge"
+        testCase "the counts of an area and of a priority look only at theirs" <| fun () ->
+            let a = run [ (1.0, [ "TI-301", 85.0; "LI-302", 90.0; "PI-101", 80.0 ]) ]
+            Expect.equal (Alarms.countArea "Milling" a) { Active = 2; Unacknowledged = 2; Worst = Some Priority.Critical } "milling"
+            Expect.equal (Alarms.countArea "Crushing" a) { Active = 1; Unacknowledged = 1; Worst = Some Priority.High } "crushing"
+            Expect.equal (Alarms.countArea "Thickening" a) { Active = 0; Unacknowledged = 0; Worst = None } "thickening is quiet"
+            Expect.equal (Alarms.countPriority Priority.Medium a).Active 1 "one of medium priority"
+        testCase "acknowledging all, and an alarm that returns: it is over when acknowledged, and waits for a person when it was not" <| fun () ->
+            let a = run [ (1.0, [ "TI-301", 85.0 ]); (2.0, [ "TI-301", 85.0; "LI-302", 90.0 ]) ]
+            let a = Alarms.acknowledge 2.5 "TI-301" a
+            // both values come back at 3 s: the acknowledged alarm is cleared, the other waits for a person
+            let a = Alarms.step 3.0 (readings []) [||] a
+            Expect.equal (ids a (Alarms.summary a)) [ "LI-302" ] "only the one nobody saw"
+            Expect.equal (Alarms.countAll a) { Active = 0; Unacknowledged = 1; Worst = None } "returned, still to be acknowledged"
+            let a = Alarms.acknowledgeAll 4.0 a
+            Expect.equal (Alarms.summary a) [] "all done"
+        testCase "the journal tells what happened, newest first, and a shelved alarm tells nothing but is kept" <| fun () ->
+            let a = run [ (1.0, [ "TI-301", 85.0 ]); (2.0, [ "TI-301", 95.0 ]) ]
+            Expect.equal (a.Journal |> List.map (fun e -> (e.Tag, string e.Kind, string e.Level))) [ ("TI-301", "Escalated", "HighHigh"); ("TI-301", "Raised", "High") ] "raised, then escalated"
+            let a = Alarms.shelve "LI-302" a
+            let a = Alarms.step 3.0 (readings [ "TI-301", 95.0; "LI-302", 90.0 ]) [||] a
+            Expect.equal (ids a (Alarms.summary a)) [ "TI-301" ] "the shelved one is not in the summary"
+            Expect.equal (ids a (Alarms.shelved a)) [ "LI-302" ] "but it is known"
+            Expect.equal (a.Journal |> List.exists (fun e -> e.Tag = "LI-302")) false "and it said nothing"
+            let a = Alarms.unshelve "LI-302" a
+            Expect.equal (ids a (Alarms.summary a)) [ "TI-301"; "LI-302" ] "back, with the state it kept"
+        testCase "a bad reading is an alarm of its own, and the journal keeps only its limit" <| fun () ->
+            let a = Alarms.step 1.0 (readings []) (plant |> Array.mapi (fun i _ -> if i = 2 then Bad else Good)) (Alarms.create plant)
+            Expect.equal (a.States.[2].Level) Fault "the instrument has failed"
+            let mutable busy = Alarms.create plant
+            for k in 0 .. 999 do
+                busy <- Alarms.step (float k) (readings [ "TI-301", (if k % 2 = 0 then 85.0 else 60.0) ]) [||] busy
+            Expect.equal busy.Journal.Length Alarms.journalLimit "no more than the limit is kept"
+        testCase "the fraction of a tag is where its value lies on the range of the instrument" <| fun () ->
+            Expect.equal (Tag.fraction plant.[1] 60.0) 0.5 "half"
+            Expect.equal (Tag.fraction plant.[1] 200.0) 1.0 "above"
+            Expect.equal (Tag.fraction plant.[1] -5.0) 0.0 "below"
+    ]
+
+let suites = [ level; alarm; historian; alarms ]
