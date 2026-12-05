@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build.sh — compile the demos to WebAssembly GC:  dist/demos/<Name>/<Name>.wasm
 #
-#   bash build/build.sh [Scada|Plc]       # default: all
+#   bash build/build.sh [Scada|Plc|Mining]       # default: all
 #
 # The compiler is not part of this repository; first hit wins:
 #   FSHARP_WASM_BIN   the self-contained `fsharp-wasm` executable of a release (it carries FSharp.Wasm.Core beside it)
@@ -15,7 +15,7 @@ source "$ROOT/build/env.sh"
 command -v wasm-tools >/dev/null || { echo "wasm-tools not found (cargo install wasm-tools)" >&2; exit 1; }
 # the compiler wants the reference assemblies of the project references on disk
 dotnet build "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" -c Release --nologo -v q >/dev/null
-for name in "${@:-Scada Plc}"; do
+for name in "${@:-Scada Plc Mining}"; do
   for n in $name; do
     OUT="$ROOT/dist/demos/$n"; mkdir -p "$OUT"
     if [[ -n "${FSHARP_WASM_BIN:-}" ]]; then

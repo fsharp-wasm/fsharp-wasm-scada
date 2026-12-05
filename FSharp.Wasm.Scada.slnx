@@ -4,10 +4,13 @@
     <Project Path="src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
+    <Project Path="src/FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
+    <Project Path="src/FSharp.Wasm.Scada.Mining.Hmi/FSharp.Wasm.Scada.Mining.Hmi.fsproj" />
   </Folder>
   <Folder Name="/demos/">
     <Project Path="demos/Scada/Scada.fsproj" />
     <Project Path="demos/Plc/Plc.fsproj" />
+    <Project Path="demos/Mining/Mining.fsproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Scada.Tests/Scada.Tests.fsproj" />

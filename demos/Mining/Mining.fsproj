@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The control room of the copper concentrator as a browser module: it draws its whole interface onto one <canvas> through the functions of runtime/gfx.js (fsharp-wasm-runtime), which also
+       forwards pointer, key and size events to the exports of this module.  The plant and the pages are FSharp.Wasm.Scada.Mining and FSharp.Wasm.Scada.Mining.Hmi, the same code that the tests run
+       under .NET.  The page that hosts the module is demos/mining/index.html of fsharp-wasm-runtime. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <AssemblyName>Demo.Mining</AssemblyName>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/FSharp.Wasm.Scada.Mining.Hmi/FSharp.Wasm.Scada.Mining.Hmi.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Canvas/FSharp.Graphics.Canvas.fsproj" />
+    <Compile Include="Mining.fs" />
+  </ItemGroup>
+
+</Project>
