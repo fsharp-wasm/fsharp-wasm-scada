@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FSharp.Wasm.Scada.Mimic: the symbols of a process picture as scenes of the scene graph: a motor, a pump, a conveyor, a crusher, a mill, a tank, a valve, a pipe with the flow that runs in it, an instrument
+       bubble.  Each is a pure function of what it shows and of the phase of the animation; a click, a name for assistive technology and the colours of the theme are the gui library's (FSharp.Gui).  The picture of a
+       plant is a list of these placed on a page; what a value is worth and when it alarms is FSharp.Wasm.Telemetry.  It replaces the canvas drawing of FSharp.Wasm.Scada.Hmi, plant by plant. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FSharp.Wasm.Scada.Mimic</RootNamespace>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../lib/gui/src/FSharp.Gui/FSharp.Gui.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Charts/FSharp.Graphics.Charts.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Mimic.fs" />
+  </ItemGroup>
+</Project>
