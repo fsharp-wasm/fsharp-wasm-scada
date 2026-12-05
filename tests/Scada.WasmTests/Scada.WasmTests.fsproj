@@ -12,12 +12,14 @@
     <Compile Include="../Scada.Tests/TelemetryTests.fs" />
     <Compile Include="../Scada.Tests/PlcTests.fs" />
     <Compile Include="../Scada.Tests/MiningTests.fs" />
+    <Compile Include="../Scada.Tests/MiningHmiTests.fs" />
     <Compile Include="WasmTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <ProjectReference Include="../../src/FSharp.Wasm.Plc/FSharp.Wasm.Plc.fsproj" />
     <ProjectReference Include="../../src/FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
+    <ProjectReference Include="../../src/FSharp.Wasm.Scada.Mining.Hmi/FSharp.Wasm.Scada.Mining.Hmi.fsproj" />
     <ProjectReference Include="../../lib/wasmecto/src/Wasmecto.fsproj" />
   </ItemGroup>
 </Project>

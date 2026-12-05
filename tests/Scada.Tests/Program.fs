@@ -3,4 +3,4 @@ module FSharp.Wasm.Scada.Tests.Program
 
 [<EntryPoint>]
 let main _ =
-    if Wasmecto.Runner.runAll (fun line -> printfn "%s" line) (TelemetryTests.suites @ PlcTests.suites @ MiningTests.suites) = 0 then 0 else 1
+    if Wasmecto.Runner.runAll (fun line -> printfn "%s" line) (TelemetryTests.suites @ PlcTests.suites @ MiningTests.suites @ MiningHmiTests.suites) = 0 then 0 else 1

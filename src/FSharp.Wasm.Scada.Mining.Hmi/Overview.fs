@@ -1,0 +1,222 @@
+namespace FSharp.Wasm.Scada.Mining.Hmi
+
+open System
+open FSharp.Math
+open FSharp.Graphics.Core
+open FSharp.Graphics.Scene
+open FSharp.Graphics.SceneDsl
+open FSharp.Graphics.Charts
+open FSharp.Gui
+open FSharp.Wasm.Telemetry
+open FSharp.Wasm.Scada.Mining
+open FSharp.Wasm.Scada.Mimic
+
+/// The first screen of the control room, the one that stays up on the wall: the figures that a shift looks at first, the plant as one flow from the ore to the concentrate and the tailings (every area with
+/// what it is doing, three of its readings and the alarms that wait in it; a click opens its page), the utilities, the alarms that matter now, and the buttons for the whole plant.
+module Overview =
+
+    let private blockW : float32 = 182.0f
+    let private blockH : float32 = 176.0f
+    let private gap : float32 = 38.0f
+    let private margin : float32 = 14.0f
+
+    let private blockX (k: int) : float32 = margin + float32 k * (blockW + gap)
+
+    /// The two pipes that leave the flotation: the concentrate above and the tailings below.
+    let private concentrateY : float32 = 58.0f
+    let private tailingsY : float32 = 112.0f
+
+    let private stages : string list = [ Areas.Crushing; Areas.Milling; Areas.Flotation; Areas.Thickening ]
+
+    /// What an area shows of itself: the name of a reading and the instrument that gives it.
+    let private readingsOf (area: string) : (string * string) list =
+        match area with
+        | Areas.Crushing -> [ "Throughput", "WIT-101"; "Crusher power", "JIT-101"; "Stockpile", "LIT-102" ]
+        | Areas.Milling -> [ "SAG power", "JIT-201"; "SAG load", "LIT-201"; "Product P80", "AIT-201" ]
+        | Areas.Flotation -> [ "Recovery", "AIT-304"; "Conc. grade", "AIT-302"; "Tails grade", "AIT-303" ]
+        | Areas.Thickening -> [ "Conc. bed", "LIT-401"; "Tails bed", "LIT-402"; "Tails torque", "TIT-402" ]
+        | _ -> [ "Water tank", "LIT-501"; "Header", "PIT-501"; "Plant air", "PIT-502" ]
+
+    /// The symbol that stands for an area in its block: the machine that does what the area is for, in the state of that machine.
+    let private symbol (ui: Ui<Msg>) (p: Plant) (area: string) (phase: float32) : float32 * Scene =
+        match area with
+        | Areas.Crushing -> 64.0f, Mimic.crusher ui (Look.activity p Drives.CR101) 64.0f 62.0f phase
+        | Areas.Milling -> 64.0f, Mimic.mill ui (Look.activity p Drives.SAG201) 64.0f (Look.fraction p "LIT-201") phase
+        | Areas.Flotation -> 92.0f, Mimic.cell ui (Look.activity p Drives.BL301) 92.0f 60.0f phase
+        | _ -> 82.0f, Mimic.thickener ui (Look.activity p Drives.TH402) 82.0f 62.0f (Look.fraction p "LIT-402") phase
+
+    /// An area as a block of the flow.
+    let private block (ui: Ui<Msg>) (m: Model) (area: string) (phase: float32) : Scene =
+        let p = m.Plant
+        let th = ui.Theme
+        let g = Look.areaGroup p area
+        let chip = Look.groupChip g
+        let counts = Alarms.countArea area p.Alarms
+        let (symbolW, picture) = symbol ui p area phase
+        let (pillScene, pillW) = Shell.pill ui chip
+        let readings =
+            readingsOf area
+            |> List.mapi (fun k (name, id) -> shift 14.0f (114.0f + float32 k * 20.0f) (Look.pair ui (blockW - 28.0f) name (Look.text p id) (Look.tone p id)))
+        let face =
+            Group [ rectangle { bounds 0.0f 0.0f blockW blockH; radius 10.0f; fill th.Surface; stroke (Mimic.stateColor th (Look.groupActivity g)) 2.0f }
+                    Mimic.label ui th.FontSize th.Text 14.0f 12.0f area
+                    shift (blockW - pillW - 10.0f) 9.0f pillScene
+                    shift ((blockW - symbolW) * 0.5f) 40.0f picture
+                    Group readings ]
+        let said = area + ", " + chip.Text + (match counts.Unacknowledged with 0 -> "" | 1 -> ", 1 alarm waiting" | n -> ", " + string n + " alarms waiting")
+        let badge =
+            match Look.countBadge counts with
+            | Some b -> shift (blockW - 24.0f) -9.0f (Look.badge ui b)
+            | None -> Empty
+        Group [ Mimic.equipment ui ("overview/" + area) said false blockW blockH (fun () -> ui.Send(Go area)) face
+                badge ]
+
+    /// What the plant ships and what it throws away, at the end of the flow.
+    let private terminal (ui: Ui<Msg>) (x: float32) (y: float32) (title: string) (figure: string) (c: Color) : Scene =
+        let th = ui.Theme
+        Group [ rectangle { bounds x y 100.0f 56.0f; radius 8.0f; fill th.Surface; stroke (Color.withAlpha 0.8f c) 1.5f }
+                Mimic.label ui (th.FontSize - 3.0f) th.TextMuted (x + 10.0f) (y + 9.0f) title
+                Mimic.label ui (th.FontSize - 1.0f) th.Text (x + 10.0f) (y + 28.0f) figure ]
+
+    /// The utilities as a band under the blocks: the water, the air and the power that the area pages go into.
+    let private utilities (ui: Ui<Msg>) (m: Model) : Scene =
+        let p = m.Plant
+        let th = ui.Theme
+        let w = blockX 3 + blockW - margin
+        let g = Look.areaGroup p Areas.Utilities
+        let chip = Look.groupChip g
+        let (pillScene, pillW) = Shell.pill ui chip
+        let items = [ "Process water", "LIT-501"; "Water header", "PIT-501"; "Plant air", "PIT-502"; "Plant power", "JIT-501" ]
+        let itemW = (w - 190.0f) / float32 items.Length
+        let cells =
+            items
+            |> List.mapi (fun k (name, id) ->
+                shift (180.0f + float32 k * itemW) 8.0f
+                    (Group [ Mimic.label ui (th.FontSize - 3.0f) th.TextMuted 0.0f 0.0f name
+                             Mimic.label ui (th.FontSize - 1.0f) (Mimic.ink th (Look.tone p id)) 0.0f 14.0f (Look.text p id) ]))
+        let counts = Alarms.countArea Areas.Utilities p.Alarms
+        let face =
+            Group [ rectangle { bounds 0.0f 0.0f w 44.0f; radius 10.0f; fill th.Surface; stroke (Mimic.stateColor th (Look.groupActivity g)) 2.0f }
+                    Mimic.label ui th.FontSize th.Text 14.0f 14.0f Areas.Utilities
+                    shift 100.0f 10.0f pillScene
+                    Group cells ]
+        let badge = match Look.countBadge counts with Some b -> shift (w - 24.0f) -9.0f (Look.badge ui b) | None -> Empty
+        ignore pillW
+        Group [ Mimic.equipment ui ("overview/" + Areas.Utilities) (Areas.Utilities + ", " + chip.Text) false w 44.0f (fun () -> ui.Send(Go Areas.Utilities)) face
+                badge ]
+
+    /// The plant as one picture, in its own design space.
+    let private flow (ui: Ui<Msg>) (m: Model) (phase: float32) : Scene =
+        let p = m.Plant
+        let th = ui.Theme
+        let flowOf (id: string) (rated: float) : float32 = float32 (max 0.0 (min 1.0 (Look.value p id / rated)))
+        let ore = flowOf "WIT-201" 1000.0
+        let slurry = flowOf "FIT-203" 3000.0
+        let concentrate = flowOf "WIT-301" 40.0
+        let tails = max 0.0f (slurry - concentrate * 0.1f)
+        let y0 = 72.0f
+        let pipe (medium: Medium) (flowValue: float32) (fromX: float32) (toX: float32) (y: float32) =
+            Mimic.pipe ui medium 8.0f flowValue phase [| Vec2.create (fromX - 4.0f) y; Vec2.create (toX + 4.0f) y |]
+        let right (k: int) = blockX k + blockW
+        let terminalX = right 3 + gap
+        let k = p.Kpi
+        Group [ pipe Medium.Ore ore (right 0) (blockX 1) y0
+                pipe Medium.Slurry slurry (right 1) (blockX 2) y0
+                pipe Medium.Concentrate concentrate (right 2) (blockX 3) concentrateY
+                pipe Medium.Tailings tails (right 2) (blockX 3) tailingsY
+                pipe Medium.Concentrate concentrate (right 3) terminalX concentrateY
+                pipe Medium.Tailings tails (right 3) terminalX tailingsY
+                Group [ for a in stages -> shift (blockX (List.findIndex ((=) a) stages)) 0.0f (block ui m a phase) ]
+                terminal ui terminalX 30.0f "Concentrate" (sprintf "%.0f t shipped" k.ShippedT) (Mimic.mediumColor th Medium.Concentrate)
+                terminal ui terminalX 92.0f "Tailings" (sprintf "%.0f t stored" p.Field.Tailed) (Mimic.mediumColor th Medium.Tailings)
+                shift margin (blockH + 14.0f) (utilities ui m) ]
+
+    let private flowSize : Vec2 = Vec2.create (blockX 3 + blockW + gap + 100.0f + margin) (blockH + 14.0f + 44.0f + 6.0f)
+
+    /// The key figures: a card each, with the shape of the last hour behind the number.
+    let private figures (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
+        let p = m.Plant
+        let k = p.Kpi
+        let ct = Mimic.chartTheme ui.Theme
+        let history (id: string) : float32[] = p.Trend (Points.index id)
+        let limit (id: string) (low: bool) : string =
+            let t = Look.tag id
+            match (if low then t.Limits.Low else t.Limits.High) with
+            | Some v -> sprintf "alarm %s %.0f" (if low then "<" else ">") v
+            | None -> ""
+        let availability = 100.0 * k.Availability
+        let running = p.Field.Drives |> Array.filter (fun d -> d.Cmd)
+        // the unit goes into the title and the figure stands alone: a big number with its unit behind it does not fit the card
+        let figure (title: string) (id: string) (change: string) =
+            let t = Look.tag id
+            (if t.Unit = "" then title else title + ", " + t.Unit), Look.number t.Decimals (Look.value p id), change, Look.tone p id, history id
+        let tiles =
+            [ figure "Throughput" "WIT-201" (sprintf "%.0f t milled" (1000.0 * k.MilledKt))
+              figure "Concentrate" "WIT-301" (sprintf "%.0f t shipped" k.ShippedT)
+              figure "Recovery" "AIT-304" (limit "AIT-304" true)
+              figure "Conc. grade" "AIT-302" (limit "AIT-302" true)
+              figure "Plant power" "JIT-501" (sprintf "%.1f kWh/t" k.KwhPerT)
+              "Availability, %", sprintf "%.0f" availability, sprintf "%d of %d run" (running |> Array.filter (fun d -> not d.Tripped) |> Array.length) running.Length,
+              (if availability >= 90.0 then Tone.Normal elif availability >= 70.0 then Tone.Warning else Tone.Alarm), [||] ]
+        let gap = 12.0f
+        let tw = (w - float32 (tiles.Length - 1) * gap) / float32 tiles.Length
+        Group [ for n in 0 .. tiles.Length - 1 ->
+                    let (name, value, change, tone, hist) = tiles.[n]
+                    shift (float32 n * (tw + gap)) 0.0f (Instruments.kpi ct ("kpi/" + name) tw h name value change tone hist) ]
+
+    /// What the alarm card shows while no alarm is active: the shape of the last hour of three instruments.
+    let private quiet (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
+        let p = m.Plant
+        let th = ui.Theme
+        let items = [ "Throughput", "WIT-201"; "SAG power", "JIT-201"; "Recovery", "AIT-304" ]
+        let gap = 16.0f
+        let cw = (w - 28.0f - gap * float32 (items.Length - 1)) / float32 items.Length
+        let sh = max 20.0f (h - 74.0f)
+        let column (k: int) (name: string, id: string) =
+            let c = Mimic.ink th (Look.tone p id)
+            shift (14.0f + float32 k * (cw + gap)) 28.0f
+                (Group [ Mimic.label ui (th.FontSize - 3.0f) th.TextMuted 0.0f 0.0f name
+                         Mimic.label ui (th.FontSize - 1.0f) c 0.0f 14.0f (Look.text p id)
+                         shift 0.0f 38.0f (Instruments.sparkline cw sh c (p.Trend (Points.index id))) ])
+        Group [ Mimic.label ui (th.FontSize - 2.0f) th.TextMuted 14.0f 2.0f "No alarm is active. The last hour of the plant:"
+                Group (List.mapi column items) ]
+
+    /// The buttons for the whole plant, and what it is doing as a whole.
+    let private control (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
+        let p = m.Plant
+        let th = ui.Theme
+        let cw = w - 28.0f
+        let half = (cw - 10.0f) * 0.5f
+        let send c = fun () -> ui.Send(Cmd c)
+        let wide (id: string) (title: string) (variant: Button.Variant) (act: unit -> unit) =
+            Button.view ui id { Button.make title act with Variant = variant; Width = ValueSome cw }
+        let side (id: string) (title: string) (variant: Button.Variant) (enabled: bool) (act: unit -> unit) =
+            Button.view ui id { Button.make title act with Variant = variant; Disabled = not enabled; Width = ValueSome half }
+        let stopped = p.EmergencyStopped
+        let k = p.Kpi
+        let body =
+            Look.column 10.0f
+                [ 24.0f, Group [ Look.pill ui (Look.plantChip p)
+                                 Mimic.label ui (th.FontSize - 2.0f) th.TextMuted (Ui.textWidth ui (th.FontSize - 2.0f) (Look.plantChip p).Text + 36.0f) 3.0f ("plant time " + Look.clock p.Time) ]
+                  34.0f, Group [ side "plant/start" "Start plant" Button.Primary (not stopped) (send StartPlant)
+                                 shift (half + 10.0f) 0.0f (side "plant/stop" "Stop plant" Button.Secondary true (send StopPlant)) ]
+                  34.0f, (if stopped then wide "plant/release" "Release emergency stop" Button.Secondary (send (EmergencyStop false))
+                          else wide "plant/estop" "Emergency stop" Button.Danger (send (EmergencyStop true)))
+                  34.0f, wide "plant/reset" "Reset trips" Button.Secondary (send ResetTrips)
+                  14.0f, Look.pair ui cw "Plant power" (sprintf "%.1f MW" k.PowerMw) Tone.Normal ]
+        Look.card ui w h "Plant control" (shift 14.0f 2.0f body)
+
+    let view (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
+        let pad = 16.0f
+        let gutter = 12.0f
+        let figuresH = 112.0f
+        let flowH = 34.0f + flowSize.Y + 10.0f
+        let lowerY = pad + figuresH + gutter + flowH + gutter
+        let lowerH = max 120.0f (h - lowerY - pad)
+        let controlW = 320.0f
+        let phase = ui.Time * 0.001f
+        let flowRoom = Vec2.create (w - 2.0f * pad - 8.0f) (flowSize.Y + 4.0f)
+        Group [ shift pad pad (figures ui m (w - 2.0f * pad) figuresH)
+                shift pad (pad + figuresH + gutter) (Look.card ui (w - 2.0f * pad) flowH "Concentrator" (shift 4.0f 0.0f (Look.fit flowRoom flowSize (flow ui m phase))))
+                shift pad lowerY (AlarmPage.summary ui m (w - 2.0f * pad - gutter - controlW) lowerH (quiet ui m))
+                shift (w - pad - controlW) lowerY (control ui m controlW lowerH) ]

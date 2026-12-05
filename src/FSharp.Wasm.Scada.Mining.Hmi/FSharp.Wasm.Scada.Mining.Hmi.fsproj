@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FSharp.Wasm.Scada.Mining.Hmi: the control room of the concentrator: an overview of the whole plant and one page for every area (a process picture with its equipment, instruments and the faceplate of
+       what is picked), the alarm summary, the trends and the simulator.  It is a program of the gui library's shell (the menu, the alarm banner, the status bar) over the plant of FSharp.Wasm.Scada.Mining,
+       with the symbols of FSharp.Wasm.Scada.Mimic.  Pure functions of the model and the clock: the same code draws it under .NET (the tests) and in the browser (the demo). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FSharp.Wasm.Scada.Mining.Hmi</RootNamespace>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
+    <ProjectReference Include="../FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
+    <ProjectReference Include="../../lib/gui/src/FSharp.Gui/FSharp.Gui.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Charts/FSharp.Graphics.Charts.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Plot/FSharp.Graphics.Plot.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Icons/FSharp.Graphics.Icons.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Glyphs.fs" />
+    <Compile Include="Model.fs" />
+    <Compile Include="Look.fs" />
+    <Compile Include="Faceplate.fs" />
+    <Compile Include="AlarmPage.fs" />
+    <Compile Include="Overview.fs" />
+    <Compile Include="Diagrams.fs" />
+    <Compile Include="TrendPage.fs" />
+    <Compile Include="SimPage.fs" />
+    <Compile Include="App.fs" />
+  </ItemGroup>
+</Project>
