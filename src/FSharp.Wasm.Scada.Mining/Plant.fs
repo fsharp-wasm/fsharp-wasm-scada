@@ -269,6 +269,9 @@ type Plant() =
 
     member _.LoopAuto(name: string) : bool = (match operator.[name + "_auto"] with Value.VBool b -> b | _ -> false)
 
+    /// An operator set point that belongs to no loop: the dosing of the reagents, the air and the mill water ratio (`collector`, `flocc`, `air`, `mw_ratio`).
+    member _.Dose(name: string) : float = (match operator.["sp_" + name] with Value.VReal v -> v | _ -> 0.0)
+
     member _.SagOverload : bool = bit "sag_over"
 
     /// The last values of an instrument, the oldest first: up to `ringLength` samples, one every `sampleEvery` ticks (five seconds of the plant's time).
