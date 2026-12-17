@@ -81,7 +81,40 @@ module SimPage =
                       step 3 "Trip the plant, reset the trips, start the areas in the order of the flow."
                       step 4 "Look at the trends to see what the loop did about it." ]))
 
-    let view (ui: Ui<Msg>) (m: Model) (_page: string) (w: float32) (h: float32) : Scene =
+    /// One fault on a phone: the name and the time left over the description, and the button under it, as wide as the row.
+    let private phoneFaultRow (ui: Ui<Msg>) (m: Model) (w: float32) (f: Fault) : float32 * Scene =
+        let th = ui.Theme
+        let p = m.Plant
+        let since = activeSince p f
+        let on = since.IsSome
+        let id = "sim/" + Fault.name f
+        let status = match since with Some s -> Look.pill ui { Text = remaining p f s; Tone = Shell.Alert } | None -> Empty
+        let detail = Mimic.wrapped ui (th.FontSize - 3.0f) th.TextMuted (w - 28.0f) (Fault.detail f)
+        let detailH = (Ui.measure ui detail).H
+        let h = 36.0f + detailH + 10.0f + th.ControlHeight + 14.0f
+        let button =
+            match since with
+            | Some _ -> Button.view ui (id + "/clear") { Button.make "Clear fault" (fun () -> ui.Send(Cmd(Clear f))) with Variant = Button.Secondary; Width = ValueSome (w - 28.0f) }
+            | None -> Button.view ui (id + "/inject") { Button.make "Inject fault" (fun () -> ui.Send(Cmd(Inject f))) with Variant = Button.Primary; Width = ValueSome (w - 28.0f) }
+        (h, Group [ rectangle { bounds 0.0f 0.0f w h; radius 8.0f; fill th.Surface; stroke (if on then th.Danger else th.Border) (if on then 2.0f else 1.0f) }
+                    Mimic.label ui th.FontSize th.Text 14.0f 12.0f (Fault.name f)
+                    shift (Ui.textWidth ui th.FontSize (Fault.name f) + 26.0f) 10.0f status
+                    shift 14.0f 36.0f detail
+                    shift 14.0f (36.0f + detailH + 10.0f) button ])
+
+    /// The page of a phone, `w` wide, as a column: the speed of the simulation, the faults, and what to do with them.  The height that it needs and the scene.
+    let narrow (ui: Ui<Msg>) (m: Model) (w: float32) : float32 * Scene =
+        let inner = w - 2.0f * Page.pad
+        let (speedH, speed) = speedCard ui m inner
+        let rows = Fault.all |> List.map (phoneFaultRow ui m (inner - 28.0f))
+        let faultsH = 34.0f + 4.0f + Look.columnHeight 10.0f rows + 14.0f
+        let guideH = 34.0f + 4.0f + 4.0f * 46.0f + 3.0f * 8.0f + 14.0f
+        Page.stack 12.0f
+            [ speedH, speed
+              faultsH, Look.card ui inner faultsH "Faults in the field" (shift 14.0f 4.0f (Look.column 10.0f rows))
+              guideH, guide ui m inner guideH ]
+
+    let private wide (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
         let pad = 16.0f
         let gutter = 12.0f
         let sideW = 360.0f
@@ -91,3 +124,7 @@ module SimPage =
         Group [ shift pad pad (faults ui m leftW bodyH)
                 shift (w - pad - sideW) pad speed
                 shift (w - pad - sideW) (pad + speedH + gutter) (guide ui m sideW (max 120.0f (bodyH - speedH - gutter))) ]
+
+    /// The page: the faults beside the speed and the guide, or on a phone the column; in a window lower than the wide layout it scrolls.
+    let view (ui: Ui<Msg>) (m: Model) (_page: string) (w: float32) (h: float32) : Scene =
+        Page.responsive ui "page" m.PageScroll (fun v -> ui.Send(PageScrolled v)) w h (2.0f * 16.0f + 240.0f) (wide ui m w) (fun () -> narrow ui m w)

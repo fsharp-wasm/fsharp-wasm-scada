@@ -41,7 +41,11 @@ type Model =
       /// The area the alarm page lists; "" for all of them.
       Filter: string
       /// How many entries of the journal the alarm page has scrolled past.
-      Scroll: float32 }
+      Scroll: float32
+      /// Whether the drawer of the menu is open (a phone: the menu is not at the side).
+      Drawer: bool
+      /// How far the page itself is scrolled: a window lower than the page, a phone.
+      PageScroll: float32 }
 
 type Msg =
     | Go of string
@@ -56,11 +60,13 @@ type Msg =
     | Scrolled of float32
     | Speed of float
     | Key of string
+    | Drawer of bool
+    | PageScrolled of float32
 
 module Model =
     let init (plant: Plant) : Model =
         { Page = Pages.Overview; Ui = UiState.empty; Plant = plant; Selected = None; Collapsed = false
-          Trend = "throughput"; Pointer = None; Hidden = []; Filter = ""; Scroll = 0.0f }
+          Trend = "throughput"; Pointer = None; Hidden = []; Filter = ""; Scroll = 0.0f; Drawer = false; PageScroll = 0.0f }
 
     /// The keys of the control room: a digit opens the page of that place in the menu, Escape lets go of what is picked.
     let private key (k: string) (m: Model) : Model =
@@ -69,13 +75,13 @@ module Model =
         | _ when k.Length = 1 && k.[0] >= '1' && k.[0] <= '9' ->
             let at = int k.[0] - int '1'
             (match List.tryItem at Pages.all with
-             | Some page -> { m with Page = page; Selected = None }
+             | Some page -> { m with Page = page; Selected = None; PageScroll = 0.0f }
              | None -> m)
         | _ -> m
 
     let update (m: Model) (msg: Msg) : Model =
         match msg with
-        | Go page -> { m with Page = page; Selected = None; Pointer = None }
+        | Go page -> { m with Page = page; Selected = None; Pointer = None; PageScroll = 0.0f; Drawer = false }
         | Gui u -> { m with Ui = UiState.update m.Ui u }
         | Cmd c ->
             m.Plant.Do c
@@ -91,3 +97,5 @@ module Model =
             m.Plant.Speed <- v
             { m with Plant = m.Plant }
         | Key k -> key k m
+        | Drawer o -> { m with Drawer = o }
+        | PageScrolled y -> { m with PageScroll = y }

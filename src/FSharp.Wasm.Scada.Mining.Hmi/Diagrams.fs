@@ -358,30 +358,73 @@ module Diagrams =
                                      Mimic.label ui px th.TextMuted (x + 14.0f) 1.0f name ] :: acc)
         shift (w - total - 14.0f) 11.0f (Group (items |> List.fold place1 (0.0f, []) |> snd))
 
-    /// The strip over the picture: the area, what it is doing, and the buttons for the whole area.
-    let private strip (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : Scene =
-        let th = ui.Theme
+    /// What an operator can do for a whole area: acknowledge its alarms, reset the trips, stop it, start it.  The id, the title, the variant, whether it is on offer, and what it does.
+    let private actions (ui: Ui<Msg>) (m: Model) (area: string) : (string * string * Button.Variant * bool * (unit -> unit)) list =
         let p = m.Plant
         let g = Control.groupOfArea area
         let state = Look.areaGroup p area
         let counts = Alarms.countArea area p.Alarms
-        let titlePx = th.FontSize + 6.0f
         let startable = not p.EmergencyStopped && (match state with GroupState.Stopped | GroupState.Waiting -> true | _ -> false)
         let stoppable = (match state with GroupState.Stopped -> false | _ -> true)
-        let items =
-            [ "area/ack", "Acknowledge", Button.Secondary, counts.Unacknowledged > 0, (fun () -> ui.Send(Cmd(AcknowledgeArea area)))
-              "area/reset", "Reset trips", Button.Secondary, (match state with GroupState.Tripped -> true | _ -> false), (fun () -> ui.Send(Cmd ResetTrips))
-              "area/stop", "Stop area", Button.Secondary, stoppable, (fun () -> ui.Send(Cmd(StopGroup g.Name)))
-              "area/start", "Start area", Button.Primary, startable, (fun () -> ui.Send(Cmd(StartGroup g.Name))) ]
+        [ "area/ack", "Acknowledge", Button.Secondary, counts.Unacknowledged > 0, (fun () -> ui.Send(Cmd(AcknowledgeArea area)))
+          "area/reset", "Reset trips", Button.Secondary, (match state with GroupState.Tripped -> true | _ -> false), (fun () -> ui.Send(Cmd ResetTrips))
+          "area/stop", "Stop area", Button.Secondary, stoppable, (fun () -> ui.Send(Cmd(StopGroup g.Name)))
+          "area/start", "Start area", Button.Primary, startable, (fun () -> ui.Send(Cmd(StartGroup g.Name))) ]
+
+    /// The name of the area and what it is doing.
+    let private heading (ui: Ui<Msg>) (m: Model) (area: string) : Scene list =
+        let th = ui.Theme
+        let titlePx = th.FontSize + 6.0f
+        [ Mimic.label ui titlePx th.Text 0.0f 4.0f area
+          shift (Ui.textWidth ui titlePx area + 14.0f) 6.0f (Look.pill ui (Look.groupChip (Look.areaGroup m.Plant area))) ]
+
+    /// The strip over the picture: the area, what it is doing, and the buttons for the whole area.
+    let private strip (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : Scene =
         let place1 (right: float32, acc: Scene list) (id: string, title: string, variant: Button.Variant, enabled: bool, act: unit -> unit) =
             let bw = Look.buttonWidth ui title
             (right - bw - 8.0f, shift (right - bw) 0.0f (Look.button ui id title variant enabled act) :: acc)
-        let buttons = items |> List.fold place1 (w, []) |> snd
-        Group [ Mimic.label ui titlePx th.Text 0.0f 4.0f area
-                shift (Ui.textWidth ui titlePx area + 14.0f) 6.0f (Look.pill ui (Look.groupChip state))
-                Group buttons ]
+        let buttons = actions ui m area |> List.fold place1 (w, []) |> snd
+        Group (heading ui m area @ [ Group buttons ])
 
-    let view (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) (h: float32) : Scene =
+    /// The strip of a phone: the heading over the buttons two by two (the start first), as wide as `w` allows.
+    let private phoneStrip (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : float32 * Scene =
+        let half = (w - 8.0f) * 0.5f
+        let rowH = ui.Theme.ControlHeight
+        let button (k: int) (id: string, title: string, variant: Button.Variant, enabled: bool, act: unit -> unit) =
+            shift (float32 (k % 2) * (half + 8.0f)) (36.0f + float32 (k / 2) * (rowH + 8.0f))
+                (Button.view ui id { Button.make title act with Variant = variant; Disabled = not enabled; Width = ValueSome half })
+        36.0f + 2.0f * rowH + 8.0f, Group (heading ui m area @ (actions ui m area |> List.rev |> List.mapi button))
+
+    /// The key of the picture as rows of dots with their names, the rows as many as `w` pixels need: the height and the scene.
+    let private phoneLegend (ui: Ui<Msg>) (area: string) (w: float32) : float32 * Scene =
+        let th = ui.Theme
+        let px = th.FontSize - 3.0f
+        let place1 (x: float32, y: float32, acc: Scene list) (m: Medium) =
+            let name = Mimic.mediumName m
+            let iw = Ui.textWidth ui px name + 24.0f
+            let (x', y') = if x > 0.0f && x + iw > w then (0.0f, y + 20.0f) else (x, y)
+            (x' + iw, y', shift x' y' (Group [ Mimic.disc 4.0f 7.0f 4.0f (Mimic.mediumColor th m); Mimic.label ui px th.TextMuted 14.0f 1.0f name ]) :: acc)
+        let (_, y, scenes) = mediaOf area |> List.fold place1 (0.0f, 0.0f, [])
+        y + 16.0f, Group scenes
+
+    /// The page of a phone, `w` wide, as a column: the strip, the equipment of the area (or the faceplate of what is picked), and the picture, scaled to the width, with its key.
+    let narrow (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : float32 * Scene =
+        let inner = w - 2.0f * Page.pad
+        let design = sizeOf area
+        let roomW = inner - 8.0f
+        let roomH = design.Y * roomW / design.X
+        let pictureH = 34.0f + roomH + 6.0f
+        let c = { Ui = ui; M = m; Phase = ui.Time * 0.001f }
+        let (stripH, stripScene) = phoneStrip ui m area inner
+        let (legendH, legendScene) = phoneLegend ui area (inner - 28.0f)
+        let picture = Look.card ui inner pictureH "Process picture" (shift 4.0f 0.0f (Look.fit (Vec2.create roomW roomH) design (picture c area)))
+        Page.stack 12.0f
+            [ stripH, stripScene
+              Faceplate.phoneView ui m area inner
+              pictureH, picture
+              legendH, shift 14.0f 0.0f legendScene ]
+
+    let private wide (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) (h: float32) : Scene =
         let pad = 16.0f
         let gutter = 12.0f
         let stripH = 40.0f
@@ -396,3 +439,10 @@ module Diagrams =
                     (Group [ Look.card ui pictureW bodyH "Process picture" (shift 4.0f 0.0f (Look.fit room design (picture c area)))
                              legend ui area pictureW ])
                 shift (w - pad - Faceplate.width) top (Faceplate.view ui m area bodyH) ]
+
+    /// The least height that the wide page is drawn for; in a lower window it scrolls.
+    let private wideMinHeight : float32 = 16.0f + 40.0f + 12.0f + 240.0f + 16.0f
+
+    /// The page of an area: the picture with the faceplate beside it, or on a phone the column; in a window lower than the wide layout it scrolls.
+    let view (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) (h: float32) : Scene =
+        Page.responsive ui "page" m.PageScroll (fun v -> ui.Send(PageScrolled v)) w h wideMinHeight (wide ui m area w) (fun () -> narrow ui m area w)

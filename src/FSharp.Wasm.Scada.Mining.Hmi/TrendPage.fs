@@ -127,7 +127,7 @@ module TrendPage =
                             Mimic.label ui (th.FontSize - 3.0f) th.TextMuted 0.0f 17.0f (t.Pt + "  ·  " + limitText tag) ])
         Look.card ui w h "Now" (shift 14.0f 2.0f (Look.column 6.0f (ts |> List.map one)))
 
-    let view (ui: Ui<Msg>) (m: Model) (_page: string) (w: float32) (h: float32) : Scene =
+    let private wide (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
         let pad = 16.0f
         let gutter = 12.0f
         let side = Faceplate.width
@@ -148,3 +148,28 @@ module TrendPage =
         Group [ shift pad pad tabs
                 shift pad top (Look.card ui cardW cardH title body)
                 shift (w - pad - side) top (readings ui m ts side cardH) ]
+
+    /// The page of a phone, `w` wide, as a column: the choice of the group, the chart with its legend, and the readings now.  The height that it needs and the scene.
+    let narrow (ui: Ui<Msg>) (m: Model) (w: float32) : float32 * Scene =
+        let inner = w - 2.0f * Page.pad
+        let ts = tracesOf m.Trend
+        let palette = (Mimic.chartTheme ui.Theme).Palette
+        let (chipsH, chips) = Page.chips ui "trend/group" [ for (id, title, _) in groups -> id, title ] m.Trend (fun id -> ui.Send(Trend id)) inner
+        let room = inner - 28.0f
+        let (legendH, legendScene) = legend ui m palette ts room
+        let chartH = 260.0f
+        let cardH = 34.0f + legendH + 10.0f + chartH + 14.0f
+        let title = sprintf "The last hour, a sample every %.0f s" m.Plant.SampleSeconds
+        let body =
+            Group [ shift 14.0f 0.0f legendScene
+                    shift 14.0f (legendH + 10.0f) (chart ui m (specOf m.Plant palette ts) room chartH) ]
+        let readingsH = 34.0f + 2.0f + Look.columnHeight 6.0f [ for _ in ts -> 50.0f, Empty ] + 14.0f
+        Page.stack 12.0f
+            [ chipsH, chips
+              cardH, Look.card ui inner cardH title body
+              readingsH, readings ui m ts inner readingsH ]
+
+    /// The page: the chart with the readings beside it, or on a phone the column; in a window lower than the wide layout it scrolls.
+    let view (ui: Ui<Msg>) (m: Model) (_page: string) (w: float32) (h: float32) : Scene =
+        let least = 16.0f + Tabs.height ui + 14.0f + 240.0f + 16.0f
+        Page.responsive ui "page" m.PageScroll (fun v -> ui.Send(PageScrolled v)) w h least (wide ui m w) (fun () -> narrow ui m w)

@@ -53,7 +53,10 @@ module Faceplate =
                  [ 14.0f, Look.pair ui w title (shown + " " + unit) Tone.Normal
                    32.0f, Slider.viewNamed ui ("plate/dose/" + name) title { Min = float32 lo; Max = float32 hi; Value = float32 v; Width = w; OnChange = (fun x -> ui.Send(Cmd(command (float x)))) } ]
 
-    let private list (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : Scene =
+    /// What a panel is made of: its height and its scene.
+    let private panel (gap: float32) (items: (float32 * Scene) list) : float32 * Scene = Look.columnHeight gap items, Look.column gap items
+
+    let private list (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : float32 * Scene =
         let p = m.Plant
         let th = ui.Theme
         let drives =
@@ -68,9 +71,9 @@ module Faceplate =
                 (30.0f, Look.listRow ui id w false (if auto then th.Success else Mimic.amber) (controllerTag l + "  " + l.Title) (if auto then "Auto" else "Manual") (l.Title + ", " + (if auto then "automatic" else "manual")) (fun () -> ui.Send(Select(Loop l.Name)))) ]
         let heading (s: string) = (22.0f, Mimic.label ui (ui.Theme.FontSize - 3.0f) th.TextMuted 4.0f 4.0f s)
         let doses = dosesOf area |> List.map (dose ui m w)
-        Look.column 2.0f ([ heading "Drives" ] @ drives @ [ heading "Control loops" ] @ loops @ (if doses.IsEmpty then [] else heading "Dosing" :: doses))
+        panel 2.0f ([ heading "Drives" ] @ drives @ [ heading "Control loops" ] @ loops @ (if doses.IsEmpty then [] else heading "Dosing" :: doses))
 
-    let private drive (ui: Ui<Msg>) (m: Model) (i: int) (w: float32) : Scene =
+    let private drive (ui: Ui<Msg>) (m: Model) (i: int) (w: float32) : float32 * Scene =
         let p = m.Plant
         let th = ui.Theme
         let d = Drives.all.[i]
@@ -84,7 +87,7 @@ module Faceplate =
             elif not manual then "In automatic the group's sequence starts and stops this drive. Switch to manual to do it by hand."
             elif not permitted then "The interlock is open: the controller will not start it."
             else "Manual: the start and stop buttons act on this drive alone."
-        Look.column 10.0f
+        panel 10.0f
             [ 34.0f, Look.button ui "plate/back" "‹  Equipment" Button.Ghost true (fun () -> ui.Send(Key "Escape"))
               24.0f, Group [ Look.pill ui { Text = statusText status; Tone = statusTone status }
                              shift (Ui.textWidth ui (th.FontSize - 2.0f) (statusText status) + 36.0f) 0.0f (Look.pill ui { Text = (if manual then "Manual" else "Automatic"); Tone = (if manual then Shell.Warn else Shell.Neutral) }) ]
@@ -98,7 +101,7 @@ module Faceplate =
               (if status = DriveStatus.Faulted then 34.0f, Look.button ui "plate/reset" "Reset trips" Button.Danger true (send ResetTrips) else 0.0f, Empty)
               60.0f, Mimic.wrapped ui (th.FontSize - 3.0f) th.TextMuted w hint ]
 
-    let private loop (ui: Ui<Msg>) (m: Model) (name: string) (w: float32) : Scene =
+    let private loop (ui: Ui<Msg>) (m: Model) (name: string) (w: float32) : float32 * Scene =
         let p = m.Plant
         let th = ui.Theme
         let l = Control.loop name
@@ -108,7 +111,7 @@ module Faceplate =
         let out = p.LoopOutput name
         let (lo, hi) = t.Range
         let unit = if t.Unit = "" then "" else " " + t.Unit
-        Look.column 10.0f
+        panel 10.0f
             [ 34.0f, Look.button ui "plate/back" "‹  Equipment" Button.Ghost true (fun () -> ui.Send(Key "Escape"))
               14.0f, Look.pair ui w "Process value" (Look.text p l.Pv) (Look.tone p l.Pv)
               14.0f, Look.pair ui w "Set point" (Look.number t.Decimals sp + unit) Tone.Normal
@@ -120,14 +123,24 @@ module Faceplate =
                else 36.0f, Slider.viewNamed ui ("plate/out/" + name) ("Output of " + l.Title) { Min = float32 l.Min; Max = float32 l.Max; Value = float32 out; Width = w; OnChange = (fun v -> ui.Send(Cmd(LoopOutput(name, float v)))) })
               60.0f, Mimic.wrapped ui (th.FontSize - 3.0f) th.TextMuted w (if auto then "The controller holds the set point by moving the output." else "Manual: the output is yours; the controller does not move it.") ]
 
-    /// The panel for an area: `h` high.  A selection that belongs to another area is not shown here.
-    let view (ui: Ui<Msg>) (m: Model) (area: string) (h: float32) : Scene =
-        let w = width - 28.0f
+    /// What the panel shows for an area: the title of its card, and the content with the height it needs for a width of `w`.  A selection that belongs to another area is not shown here.
+    let private content (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : string * float32 * (float32 * Scene) =
         let mine (s: Selection) =
             match s with
             | Drive i -> Drives.all.[i].Area = area
             | Loop n -> (Look.tag (Control.loop n).Pv).Area = area
         match m.Selected with
-        | Some(Drive i as s) when mine s -> Look.card ui width h (Drives.all.[i].Id + "  " + Drives.all.[i].Name) (shift 14.0f 4.0f (drive ui m i w))
-        | Some(Loop n as s) when mine s -> Look.card ui width h (controllerTag (Control.loop n) + "  " + (Control.loop n).Title) (shift 14.0f 4.0f (loop ui m n w))
-        | _ -> Look.card ui width h "Equipment" (shift 14.0f 0.0f (list ui m area w))
+        | Some(Drive i as s) when mine s -> Drives.all.[i].Id + "  " + Drives.all.[i].Name, 4.0f, drive ui m i w
+        | Some(Loop n as s) when mine s -> controllerTag (Control.loop n) + "  " + (Control.loop n).Title, 4.0f, loop ui m n w
+        | _ -> "Equipment", 0.0f, list ui m area w
+
+    /// The panel for an area: `h` high.
+    let view (ui: Ui<Msg>) (m: Model) (area: string) (h: float32) : Scene =
+        let (title, top, (_, body)) = content ui m area (width - 28.0f)
+        Look.card ui width h title (shift 14.0f top body)
+
+    /// The panel of a phone, `w` wide, as high as its content: the height and the scene.
+    let phoneView (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : float32 * Scene =
+        let (title, top, (h, body)) = content ui m area (w - 28.0f)
+        let cardH = 34.0f + top + h + 14.0f
+        cardH, Look.card ui w cardH title (shift 14.0f top body)

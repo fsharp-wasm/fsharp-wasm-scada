@@ -72,13 +72,21 @@ module Mining =
             let said = t.Id + "  " + t.Description + "  " + Look.stateName t s + more
             let (_, ink) = Shell.toneColors th tone
             let bg = fst (Shell.toneColors th tone)
-            let ackW = Look.buttonWidth ui "Acknowledge"
+            // on a phone the strip has no room for the long word, nor for the whole text
+            let compact = Page.isNarrow w
+            let ackTitle = if compact then "Ack" else "Acknowledge"
+            let ackW = Look.buttonWidth ui ackTitle
+            let said = if compact then Look.truncate ui px (w - 40.0f - ackW - 28.0f) said else said
             let act (x: SemanticAction) = match x with SemanticAction.Activate -> ui.Send(Go Pages.Alarms) | _ -> ()
+            // a finger needs more than the line of text: on a phone the strip up to the button opens the alarm page
+            let strip (label: Scene) =
+                if not compact then label
+                else Ui.interactive ui "banner" (fun () -> ui.Send(Go Pages.Alarms)) (Group [ rectangle { bounds 0.0f 0.0f (w - ackW - 28.0f) h; fill Color.Transparent }; label ])
             Group [ rectangle { bounds 0.0f 0.0f w h; fill bg }
                     rectangle { bounds 0.0f 0.0f 5.0f h; fill accent }
                     Opacity(beat, Mimic.disc 24.0f (h * 0.5f) 5.0f accent)
-                    Ui.semantic ui "banner" Role.Region ("Alarm: " + said) (fun s -> s) act (Mimic.label ui px ink 40.0f top said)
-                    shift (w - ackW - 16.0f) ((h - 34.0f) * 0.5f) (Look.button ui "banner/ack" "Acknowledge" Button.Secondary true (fun () -> ui.Send(Cmd(Acknowledge first)))) ]
+                    Ui.semantic ui "banner" Role.Region ("Alarm: " + said) (fun s -> s) act (said |> Mimic.label ui px ink 40.0f top |> strip)
+                    shift (w - ackW - 16.0f) ((h - 34.0f) * 0.5f) (Look.button ui "banner/ack" ackTitle Button.Secondary true (fun () -> ui.Send(Cmd(Acknowledge first)))) ]
 
     let private page (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
         match m.Page with
@@ -101,12 +109,14 @@ module Mining =
                 Header = [ Look.plantChip p; { Text = sprintf "plant time %s" (Look.clock p.Time); Tone = Shell.Neutral }; { Text = sprintf "simulation x%.0f" p.Speed; Tone = Shell.Info } ]
                 Collapsed = m.Collapsed || window.X < 900.0f
                 Banner = Empty
-                BannerHeight = 40.0f
+                BannerHeight = (if Page.isNarrow window.X then 44.0f else 40.0f)
+                DrawerOpen = m.Drawer
+                OnDrawer = (fun o -> ui.Send(Drawer o))
                 Left = [ { Text = title m.Page; Tone = Shell.Neutral } ]
                 Right = [ { Text = sprintf "%d drives asked, %.0f %% run" (p.Field.Drives |> Array.filter (fun d -> d.Cmd) |> Array.length) (100.0 * p.Kpi.Availability); Tone = Shell.Neutral } ] }
         let area = Shell.content frame window
         let withBanner = { frame with Banner = banner ui m window.X frame.BannerHeight }
-        Ui.root ui (fun k -> ui.Send(Key k)) (Shell.view ui "mining" withBanner window (page ui m area.W area.H))
+        Ui.root ui (fun k -> if not (Shell.key withBanner k) then ui.Send(Key k)) (Shell.view ui "mining" withBanner window (page ui m area.W area.H))
 
 /// What a host holds: the model, the clock, and the object that turns messages into the next model.  A message is handled at once, so that what a click does is on the screen in the next frame.
 type App(text: ITextEngine, plant: Plant) =

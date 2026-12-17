@@ -24,10 +24,12 @@ let private nodes (app: App) (w: float32) (h: float32) : Semantics[] = SemanticT
 let private find (id: string) (all: Semantics[]) : Semantics option = all |> Array.tryFind (fun s -> s.Id = id)
 
 /// Presses the element as the keyboard would: its own Activate action.
-let private press (app: App) (id: string) : unit =
-    match find id (nodes app 1280.0f 800.0f) with
+let private pressAt (w: float32) (h: float32) (app: App) (id: string) : unit =
+    match find id (nodes app w h) with
     | Some s -> s.Act SemanticAction.Activate
-    | None -> failwithf "no element %s on the page %s" id app.Model.Page
+    | None -> failwithf "no element %s on the page %s at %.0f×%.0f" id app.Model.Page w h
+
+let private press : App -> string -> unit = pressAt 1280.0f 800.0f
 
 /// The items of the menu at the side (the tabs of a page are tabs too, but not its items).
 let private menu (all: Semantics[]) : Semantics[] = all |> Array.filter (fun s -> s.Role = Role.Tab && s.Id.StartsWith "mining/nav/")
@@ -38,7 +40,10 @@ let private drive (id: string) : int = (Drives.tryIndex id).Value
 
 let private areaOf (page: string) : string = if Pages.isArea page then page else ""
 
-let private windows : (float32 * float32) list = [ 1920.0f, 1080.0f; 1280.0f, 800.0f; 1024.0f, 640.0f; 900.0f, 560.0f; 800.0f, 600.0f ]
+/// A phone upright, the narrowest one, and a phone on its side (wider than the compact shell's limit, and low).
+let private phones : (float32 * float32) list = [ 390.0f, 844.0f; 360.0f, 640.0f; 320.0f, 568.0f ]
+
+let private windows : (float32 * float32) list = [ 1920.0f, 1080.0f; 1280.0f, 800.0f; 1024.0f, 640.0f; 900.0f, 560.0f; 800.0f, 600.0f; 844.0f, 390.0f ] @ phones
 
 let private pages =
     testList "Mining.Hmi pages" [
@@ -292,6 +297,91 @@ let private trends =
                 Expect.equal app.Model.Plant.Speed v title
     ]
 
+/// The drawn controls of a page at a size: the focusable ones that are enabled and in view.
+let private touchable (app: App) (w: float32) (h: float32) =
+    let resolved = Resolve.resolve TextEngine.approximate 10000.0f (app.Build(0.0f, size w h))
+    SemanticTree.collect resolved |> Array.filter (fun n -> n.Info.Focusable && not n.Info.Disabled && n.Visible)
+
+let private troubled () : App =
+    let app = room ()
+    for f in Fault.all do app.Model.Plant.Do(Inject f)
+    app.Model.Plant.Run 600.0
+    app
+
+let private phone =
+    testList "Mining.Hmi on a phone" [
+        testCase "the menu is a drawer: closed it is only its button, open it lists the places, and a pick opens the page and closes it" <| fun () ->
+            for (w, h) in phones do
+                let app = room ()
+                Expect.equal (menu (nodes app w h)).Length 0 (sprintf "%.0f: no menu in view while the drawer is closed" w)
+                pressAt w h app "mining/menu"
+                Expect.isTrue app.Model.Drawer "the button opened the drawer"
+                Expect.equal (menu (nodes app w h) |> Array.map (fun s -> s.Name.Split(' ').[0])) [| "Overview"; "Crushing"; "Milling"; "Flotation"; "Thickening"; "Utilities"; "Alarms"; "Trends"; "Simulator" |] (sprintf "%.0f: the places" w)
+                pressAt w h app ("mining/nav/" + Areas.Milling)
+                Expect.equal app.Model.Page Areas.Milling "the pick opened the page"
+                Expect.isFalse app.Model.Drawer "and closed the drawer"
+        testCase "Escape closes the drawer, and the page that was open stays" <| fun () ->
+            let app = room ()
+            app.Dispatch(Go Pages.Trends)
+            app.Dispatch(Drawer true)
+            // through the key handler of the page, as a keyboard reaches it
+            match app.Build(0.0f, size 390.0f 844.0f) with
+            | Reactive(handle, _) -> handle (KeyDown "Escape") |> ignore
+            | _ -> failwith "the page has no key handler"
+            Expect.isFalse app.Model.Drawer "closed"
+            Expect.equal app.Model.Page Pages.Trends "the page is the same"
+        testCase "every page keeps what it draws inside the window, trouble or not" <| fun () ->
+            for trouble in [ false; true ] do
+                let app = if trouble then troubled () else room ()
+                for page in Pages.all do
+                    app.Dispatch(Go page)
+                    for (w, h) in phones do
+                        match Resolve.bounds (Resolve.resolve TextEngine.approximate 10000.0f (app.Build(0.0f, size w h))) with
+                        | Some b -> Expect.isTrue (b.X >= -0.5f && b.X + b.W <= w + 0.5f) (sprintf "%s at %.0f×%.0f: %.1f to %.1f lies in 0 to %.0f" page w h b.X (b.X + b.W) w)
+                        | None -> failwithf "%s draws nothing" page
+        testCase "a control that is in view is inside the window and a target for a finger: the shell's and the banner's are 44 pixels, the others at least the 24 of WCAG 2.5.8" <| fun () ->
+            let app = troubled ()
+            for page in Pages.all do
+                app.Dispatch(Go page)
+                for (w, h) in phones do
+                    // the picture is drawn once and scaled to the width, so its parts are small: a finger reaches the same drives and loops through the list under it (the next check)
+                    // a control that the fold cuts is measured by what is left of it: it is whole once the page is scrolled to it (and the widgets' own tests hold their sizes)
+                    let whole (n: SemanticNode) = n.Bounds.Y + n.Bounds.H < h - 0.5f
+                    for n in touchable app w h |> Array.filter (fun n -> not (n.Info.Id.StartsWith "pid/") && whole n) do
+                        let b = n.Bounds
+                        let said = sprintf "%s at %.0f×%.0f: %s (%s) is %.0f×%.0f" page w h n.Info.Name n.Info.Id b.W b.H
+                        Expect.isTrue (b.X >= -1.0f && b.X + b.W <= w + 1.0f && b.Y >= -1.0f && b.Y + b.H <= h + 1.0f) (said + ", inside the window")
+                        let least = if n.Info.Id = "mining/menu" || n.Info.Id.StartsWith "mining/nav/" || n.Info.Id = "banner" then 44.0f else Ui.MinTarget
+                        Expect.isTrue (min b.W b.H >= least - 0.5f) (said + sprintf ", least %.0f" least)
+        testCase "what the process picture of an area shows to pick, its list names too, for the finger that cannot hit the scaled picture" <| fun () ->
+            let app = troubled ()
+            for area in Areas.all do
+                app.Dispatch(Go area)
+                let ids = nodes app 390.0f 844.0f |> Array.map (fun s -> s.Id)
+                let pictured = ids |> Array.filter (fun id -> id.StartsWith "pid/")
+                Expect.isNonEmpty (List.ofArray pictured) (sprintf "%s has a picture" area)
+                for id in pictured do
+                    let rest = id.Substring 4
+                    // a drive, a controller, or the instrument that a loop holds (a click on it picks the loop)
+                    let row =
+                        if rest.StartsWith "loop/" then "plate/" + rest
+                        else
+                            match Control.loops |> List.tryFind (fun l -> l.Pv = rest) with
+                            | Some l -> "plate/loop/" + l.Name
+                            | None -> "plate/drive/" + rest
+                    Expect.isTrue (Array.contains row ids) (sprintf "%s: %s has its row %s" area id row)
+        testCase "a page that does not fit scrolls: what is below the fold comes into view by the page's own scroll, and a new page starts at its top" <| fun () ->
+            let app = room ()
+            let seen () = touchable app 390.0f 844.0f |> Array.map (fun n -> n.Info.Id)
+            let top = seen ()
+            app.Dispatch(PageScrolled 600.0f)
+            let scrolled = seen ()
+            Expect.isTrue (scrolled |> Array.exists (fun id -> not (Array.contains id top))) "something that was below the fold is in view now"
+            Expect.equal app.Model.PageScroll 600.0f "the scroll is the model's"
+            app.Dispatch(Go Pages.Alarms)
+            Expect.equal app.Model.PageScroll 0.0f "a new page starts at its top"
+    ]
+
 let private host =
     testList "Mining.Hmi app" [
         testCase "the plant goes on with the clock, as much as has passed since the last frame" <| fun () ->
@@ -311,4 +401,4 @@ let private host =
             Expect.equal app.Model.Page Areas.Flotation "the last page"
     ]
 
-let suites = [ pages; model; alarms; plates; trends; host ]
+let suites = [ pages; model; alarms; plates; trends; phone; host ]

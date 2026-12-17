@@ -36,4 +36,8 @@ module AlarmPage =
     let summary (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) (idle: float32 -> float32 -> Scene) : Scene = AlarmBoard.summary ui (context ui m) w h idle
 
     /// The page: the alarms of an area (or of all), what is shelved, and the journal beside them.
-    let view (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene = AlarmBoard.view ui (context ui m) w h
+    let view (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) : Scene =
+        Page.responsive ui "page" m.PageScroll (fun v -> ui.Send(PageScrolled v)) w h 320.0f (AlarmBoard.view ui (context ui m) w) (fun () -> AlarmBoard.phoneView ui (context ui m) w)
+
+    /// The card of the active alarms for a phone, with the two-line rows.
+    let phoneSummary (ui: Ui<Msg>) (m: Model) (w: float32) (h: float32) (idle: float32 -> float32 -> Scene) : Scene = AlarmBoard.phoneSummary ui (context ui m) w h idle
