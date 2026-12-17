@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Look.fs" />
+    <Compile Include="Page.fs" />
     <Compile Include="AlarmBoard.fs" />
   </ItemGroup>
 </Project>

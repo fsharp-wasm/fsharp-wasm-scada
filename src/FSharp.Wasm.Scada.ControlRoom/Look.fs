@@ -124,6 +124,10 @@ module Look =
         |> List.rev
         |> Group
 
+    /// The height of `column gap items`.
+    let columnHeight (gap: float32) (items: (float32 * Scene) list) : float32 =
+        items |> List.sumBy fst |> (+) (gap * float32 (max 0 (items.Length - 1)))
+
     /// `s` shortened with an ellipsis so that it is at most `maxW` pixels wide at `px`.
     let truncate (ui: Ui<'m>) (px: float32) (maxW: float32) (s: string) : string =
         let rec cut (n: int) : string = if n <= 1 || Ui.textWidth ui px (s.Substring(0, n) + "…") <= maxW then s.Substring(0, n) + "…" else cut (n - 1)
