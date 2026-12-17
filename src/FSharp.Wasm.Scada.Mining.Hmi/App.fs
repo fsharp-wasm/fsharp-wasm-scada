@@ -11,6 +11,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The control room as one window: the shell of the gui library (its header, the menu of the areas with the alarms that wait in each, the alarm banner and the status bar) around the page that the menu has
 /// open.  `view` is a pure function of the model and the clock; `App` is the object that a host holds: it advances the plant by the time that has passed and builds the scene.

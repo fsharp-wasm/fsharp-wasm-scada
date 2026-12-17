@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FSharp.Wasm.Scada.ControlRoom: what every control room is made of, whatever the plant: the words and shapes of a page (`Look`), the alarm summary of ISA-18.2 with its journal and its filter by
+       area (`AlarmBoard`), and, as they are taken out of the concentrator's control room, the trend page and the frame of the shell.  A plant gives the pages what they read (its tags, its alarms,
+       the value of a point) and what they send (acknowledge, shelve, show); nothing here knows a plant.  Pure functions of what they are given and of the clock: the same code draws under .NET
+       (the tests) and in the browser (the demos). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FSharp.Wasm.Scada.ControlRoom</RootNamespace>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
+    <ProjectReference Include="../FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
+    <ProjectReference Include="../../lib/gui/src/FSharp.Gui/FSharp.Gui.fsproj" />
+    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Charts/FSharp.Graphics.Charts.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Look.fs" />
+    <Compile Include="AlarmBoard.fs" />
+  </ItemGroup>
+</Project>

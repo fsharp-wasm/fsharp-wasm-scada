@@ -10,6 +10,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The first screen of the control room, the one that stays up on the wall: the figures that a shift looks at first, the plant as one flow from the ore to the concentrate and the tailings (every area with
 /// what it is doing, three of its readings and the alarms that wait in it; a click opens its page), the utilities, the alarms that matter now, and the buttons for the whole plant.

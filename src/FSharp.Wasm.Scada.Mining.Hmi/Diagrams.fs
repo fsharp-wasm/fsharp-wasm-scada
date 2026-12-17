@@ -9,6 +9,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The process pictures of the five areas, as on a P&ID: the equipment with its tag, the pipes that carry what the plant makes (with the flow shown as moving dots), the instruments as bubbles in the colour
 /// of their alarm, and the controllers of the loops.  Each picture is drawn once in a design space of its own and scaled to the window; every drive and every loop is a control of the page (a click picks it and

@@ -5,6 +5,7 @@
     <Project Path="src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
+    <Project Path="src/FSharp.Wasm.Scada.ControlRoom/FSharp.Wasm.Scada.ControlRoom.fsproj" />
     <Project Path="src/FSharp.Wasm.Scada.Mining.Hmi/FSharp.Wasm.Scada.Mining.Hmi.fsproj" />
   </Folder>
   <Folder Name="/demos/">

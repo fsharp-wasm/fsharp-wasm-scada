@@ -8,6 +8,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The panel at the side of an area's picture: the equipment of the area as a list, and, for the drive or the loop that is picked, its faceplate: what it is doing, and the buttons that an operator
 /// has for it.  What the controller will not do (start a drive whose interlock is open) it says, and does not offer.

@@ -10,6 +10,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The trends: the last hour of the instruments that belong together, one chart for a group (the throughput, the mills, the flotation, the thickeners, the utilities).  The history is the ring that the plant keeps
 /// (a sample every five seconds of its time); the chart is `FSharp.Graphics.Plot`, with a value axis at each side for what has another unit, the alarm limits of the first series as lines, a legend whose entries

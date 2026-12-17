@@ -12,6 +12,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mining.Hmi
+open FSharp.Wasm.Scada.ControlRoom
 
 let private room () : App = App(TextEngine.approximate, Plant.running 1800.0)
 

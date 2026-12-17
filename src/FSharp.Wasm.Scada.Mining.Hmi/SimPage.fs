@@ -9,6 +9,7 @@ open FSharp.Gui
 open FSharp.Wasm.Telemetry
 open FSharp.Wasm.Scada.Mining
 open FSharp.Wasm.Scada.Mimic
+open FSharp.Wasm.Scada.ControlRoom
 
 /// The simulator panel: how fast the plant's time runs, and the faults that the field can have.  An operator learns the plant by finding out from the screen what has gone wrong; this is where a trainer
 /// (or a curious visitor) makes something go wrong.  The faults run for the time the field crew needs to put them right, and can be cleared at once.
