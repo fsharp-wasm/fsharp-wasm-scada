@@ -23,9 +23,11 @@ module Page =
     /// A choice among `items` (a key and a title) as buttons that wrap to `width`, the chosen one the primary: the height and the scene.  What a strip of tabs is on a wide page.
     let chips (ui: Ui<'m>) (id: string) (items: (string * string) list) (selected: string) (onSelect: string -> unit) (width: float32) : float32 * Scene =
         let h = ui.Theme.ControlHeight
+        // the target of a button is taller than the button on a touch screen: rows are as far apart as the targets are not to touch
+        let gap = max 8.0f (ui.Theme.Target - h)
         let place (x: float32, y: float32, acc: Scene list) (key: string, title: string) =
             let w = Look.buttonWidth ui title
-            let (x', y') = if x > 0.0f && x + w > width then (0.0f, y + h + 8.0f) else (x, y)
+            let (x', y') = if x > 0.0f && x + w > width then (0.0f, y + h + gap) else (x, y)
             let button = Look.button ui (id + "/" + key) title (if key = selected then Button.Primary else Button.Secondary) true (fun () -> onSelect key)
             (x' + w + 8.0f, y', shift x' y' button :: acc)
         let (_, y, scenes) = items |> List.fold place (0.0f, 0.0f, [])

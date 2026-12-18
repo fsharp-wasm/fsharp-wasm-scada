@@ -63,12 +63,12 @@ module Faceplate =
             [ for i in Drives.ofArea area ->
                 let d = Drives.all.[i]
                 let id = "plate/drive/" + d.Id
-                (30.0f, Look.listRow ui id w false (Mimic.stateColor th (Look.activity p i)) (d.Id + "  " + d.Name) (statusText (p.Status i)) (d.Name + ", " + statusText (p.Status i)) (fun () -> ui.Send(Select(Drive i)))) ]
+                (Look.rowHeight ui, Look.listRow ui id w false (Mimic.stateColor th (Look.activity p i)) (d.Id + "  " + d.Name) (statusText (p.Status i)) (d.Name + ", " + statusText (p.Status i)) (fun () -> ui.Send(Select(Drive i)))) ]
         let loops =
             [ for l in loopsOf area ->
                 let id = "plate/loop/" + l.Name
                 let auto = p.LoopAuto l.Name
-                (30.0f, Look.listRow ui id w false (if auto then th.Success else Mimic.amber) (controllerTag l + "  " + l.Title) (if auto then "Auto" else "Manual") (l.Title + ", " + (if auto then "automatic" else "manual")) (fun () -> ui.Send(Select(Loop l.Name)))) ]
+                (Look.rowHeight ui, Look.listRow ui id w false (if auto then th.Success else Mimic.amber) (controllerTag l + "  " + l.Title) (if auto then "Auto" else "Manual") (l.Title + ", " + (if auto then "automatic" else "manual")) (fun () -> ui.Send(Select(Loop l.Name)))) ]
         let heading (s: string) = (22.0f, Mimic.label ui (ui.Theme.FontSize - 3.0f) th.TextMuted 4.0f 4.0f s)
         let doses = dosesOf area |> List.map (dose ui m w)
         panel 2.0f ([ heading "Drives" ] @ drives @ [ heading "Control loops" ] @ loops @ (if doses.IsEmpty then [] else heading "Dosing" :: doses))
@@ -95,7 +95,7 @@ module Faceplate =
               14.0f, Look.pair ui w (if d.Variable then "Speed (reference " + sprintf "%.0f" (100.0 * st.Ref) + " %)" else "Speed") (sprintf "%.0f %%" (100.0 * st.Speed)) Tone.Normal
               8.0f, Look.bar ui w (float32 st.Speed) (Mimic.stateColor th (Look.activity p i))
               14.0f, Look.pair ui w "Interlock" (if permitted then "Permitted" else "Blocked") (if permitted then Tone.Normal else Tone.Warning)
-              30.0f, Toggle.view ui ("plate/manual/" + d.Id) "Manual mode" manual (fun on -> ui.Send(Cmd(DriveManual(i, on))))
+              Look.rowHeight ui, Toggle.view ui ("plate/manual/" + d.Id) "Manual mode" manual (fun on -> ui.Send(Cmd(DriveManual(i, on))))
               34.0f, Group [ Look.button ui "plate/start" "Start" Button.Primary (manual && permitted && status = DriveStatus.Off) (send (StartDrive i))
                              shift 92.0f 0.0f (Look.button ui "plate/stop" "Stop" Button.Secondary (manual && (status = DriveStatus.On || status = DriveStatus.Starting)) (send (StopDrive i))) ]
               (if status = DriveStatus.Faulted then 34.0f, Look.button ui "plate/reset" "Reset trips" Button.Danger true (send ResetTrips) else 0.0f, Empty)
@@ -118,7 +118,7 @@ module Faceplate =
               36.0f, Slider.viewNamed ui ("plate/sp/" + name) ("Set point of " + l.Title) { Min = float32 lo; Max = float32 hi; Value = float32 sp; Width = w; OnChange = (fun v -> ui.Send(Cmd(LoopSetPoint(name, float v)))) }
               14.0f, Look.pair ui w "Output" (sprintf "%.0f %%" (100.0 * out)) Tone.Normal
               8.0f, Look.bar ui w (float32 out) th.Indicator
-              30.0f, Toggle.view ui ("plate/auto/" + name) "Automatic" auto (fun on -> ui.Send(Cmd(LoopAuto(name, on))))
+              Look.rowHeight ui, Toggle.view ui ("plate/auto/" + name) "Automatic" auto (fun on -> ui.Send(Cmd(LoopAuto(name, on))))
               (if auto then 0.0f, Empty
                else 36.0f, Slider.viewNamed ui ("plate/out/" + name) ("Output of " + l.Title) { Min = float32 l.Min; Max = float32 l.Max; Value = float32 out; Width = w; OnChange = (fun v -> ui.Send(Cmd(LoopOutput(name, float v)))) })
               60.0f, Mimic.wrapped ui (th.FontSize - 3.0f) th.TextMuted w (if auto then "The controller holds the set point by moving the output." else "Manual: the output is yours; the controller does not move it.") ]

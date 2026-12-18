@@ -339,7 +339,7 @@ let private phone =
                         match Resolve.bounds (Resolve.resolve TextEngine.approximate 10000.0f (app.Build(0.0f, size w h))) with
                         | Some b -> Expect.isTrue (b.X >= -0.5f && b.X + b.W <= w + 0.5f) (sprintf "%s at %.0f×%.0f: %.1f to %.1f lies in 0 to %.0f" page w h b.X (b.X + b.W) w)
                         | None -> failwithf "%s draws nothing" page
-        testCase "a control that is in view is inside the window and a target for a finger: the shell's and the banner's are 44 pixels, the others at least the 24 of WCAG 2.5.8" <| fun () ->
+        testCase "a control that is in view is inside the window and a target for a finger: every one is 44 pixels at the least" <| fun () ->
             let app = troubled ()
             for page in Pages.all do
                 app.Dispatch(Go page)
@@ -351,8 +351,24 @@ let private phone =
                         let b = n.Bounds
                         let said = sprintf "%s at %.0f×%.0f: %s (%s) is %.0f×%.0f" page w h n.Info.Name n.Info.Id b.W b.H
                         Expect.isTrue (b.X >= -1.0f && b.X + b.W <= w + 1.0f && b.Y >= -1.0f && b.Y + b.H <= h + 1.0f) (said + ", inside the window")
-                        let least = if n.Info.Id = "mining/menu" || n.Info.Id.StartsWith "mining/nav/" || n.Info.Id = "banner" then 44.0f else Ui.MinTarget
-                        Expect.isTrue (min b.W b.H >= least - 0.5f) (said + sprintf ", least %.0f" least)
+                        Expect.isTrue (min b.W b.H >= 43.5f) said
+        testCase "no two targets of a finger overlap: what is hit is the one control that is drawn there" <| fun () ->
+            let app = troubled ()
+            for page in Pages.all do
+                app.Dispatch(Go page)
+                for (w, h) in phones do
+                    let hit = touchable app w h |> Array.filter (fun n -> not (n.Info.Id.StartsWith "pid/"))
+                    // a control that holds another (a row that is a card) may contain it; two that cross are one in the way of the other
+                    let nested (outer: Rect) (inner: Rect) = inner.X >= outer.X - 0.5f && inner.Y >= outer.Y - 0.5f && inner.X + inner.W <= outer.X + outer.W + 0.5f && inner.Y + inner.H <= outer.Y + outer.H + 0.5f
+                    let crossing =
+                        [ for i in 0 .. hit.Length - 1 do
+                            for j in i + 1 .. hit.Length - 1 do
+                                let a, b = hit.[i].Bounds, hit.[j].Bounds
+                                let overlapW = min (a.X + a.W) (b.X + b.W) - max a.X b.X
+                                let overlapH = min (a.Y + a.H) (b.Y + b.H) - max a.Y b.Y
+                                if overlapW > 1.0f && overlapH > 1.0f && not (nested a b) && not (nested b a) then
+                                    yield sprintf "%s and %s by %.0f×%.0f" hit.[i].Info.Id hit.[j].Info.Id overlapW overlapH ]
+                    Expect.isTrue crossing.IsEmpty (sprintf "%s at %.0f×%.0f: targets that cross: %s" page w h (String.Join("; ", crossing)))
         testCase "what the process picture of an area shows to pick, its list names too, for the finger that cannot hit the scaled picture" <| fun () ->
             let app = troubled ()
             for area in Areas.all do

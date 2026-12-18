@@ -133,10 +133,13 @@ module Look =
         let rec cut (n: int) : string = if n <= 1 || Ui.textWidth ui px (s.Substring(0, n) + "…") <= maxW then s.Substring(0, n) + "…" else cut (n - 1)
         if Ui.textWidth ui px s <= maxW then s else cut (s.Length - 1)
 
+    /// The height of a row of a list: 30, or the theme's target on a touch screen, so that a finger hits one row and no other.
+    let rowHeight (ui: Ui<'m>) : float32 = max 30.0f ui.Theme.Target
+
     /// A row of a list: a dot in the colour of a state, a title, a word at the right, the whole row a button.  `selected` is the row whose faceplate is open.
     let listRow (ui: Ui<'m>) (id: string) (w: float32) (selected: bool) (dot: Color) (title: string) (right: string) (name: string) (onClick: unit -> unit) : Scene =
         let th = ui.Theme
-        let h = 30.0f
+        let h = rowHeight ui
         let px = small ui
         let top = (h - px * 1.2f) * 0.5f
         let face =

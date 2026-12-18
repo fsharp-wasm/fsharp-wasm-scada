@@ -86,16 +86,19 @@ module TrendPage =
                     Ui.focusRing ui id w h 13.0f ]
         let toggle () = ui.Send(Toggle name)
         let act (a: SemanticAction) = match a with SemanticAction.Activate -> toggle () | _ -> ()
-        (w, Ui.semantic ui id Role.Button ((if on then "Hide " else "Show ") + name) (fun s -> { s with Selected = on }) act (Ui.interactive ui id toggle face))
+        (w, Ui.semantic ui id Role.Button ((if on then "Hide " else "Show ") + name) (fun s -> { s with Selected = on }) act (Ui.interactive ui id toggle (Ui.reach ui w h face)))
 
     /// The legend, as many rows as the entries need for `w` pixels: the height and the scene.
     let private legend (ui: Ui<Msg>) (m: Model) (palette: Color[]) (ts: Trace list) (w: float32) : float32 * Scene =
+        // a row is as high as the target of a finger, so that the entries of two rows do not hit each other
+        let row = max 26.0f ui.Theme.Target
+        let step = max 32.0f ui.Theme.Target
         let place (x: float32, y: float32, acc: Scene list) (k: int, t: Trace) =
             let (cw, scene) = chip ui t.Label palette.[k % palette.Length] (Look.text m.Plant t.Pt) (not (List.contains t.Label m.Hidden))
-            let (x', y') = if x > 0.0f && x + cw > w then (0.0f, y + 32.0f) else (x, y)
-            (x' + cw + 8.0f, y', shift x' y' scene :: acc)
+            let (x', y') = if x > 0.0f && x + cw > w then (0.0f, y + step) else (x, y)
+            (x' + cw + 8.0f, y', shift x' (y' + (row - 26.0f) * 0.5f) scene :: acc)
         let (_, y, scenes) = ts |> List.mapi (fun k t -> (k, t)) |> List.fold place (0.0f, 0.0f, [])
-        (y + 26.0f, Group scenes)
+        (y + row, Group scenes)
 
     /// The chart in the room, with the pointer on it: the pointer that comes back is local to the chart.
     let private chart (ui: Ui<Msg>) (m: Model) (spec: Spec) (w: float32) (h: float32) : Scene =

@@ -390,10 +390,11 @@ module Diagrams =
     let private phoneStrip (ui: Ui<Msg>) (m: Model) (area: string) (w: float32) : float32 * Scene =
         let half = (w - 8.0f) * 0.5f
         let rowH = ui.Theme.ControlHeight
+        let gap = max 8.0f (ui.Theme.Target - rowH)
         let button (k: int) (id: string, title: string, variant: Button.Variant, enabled: bool, act: unit -> unit) =
-            shift (float32 (k % 2) * (half + 8.0f)) (36.0f + float32 (k / 2) * (rowH + 8.0f))
+            shift (float32 (k % 2) * (half + 8.0f)) (36.0f + float32 (k / 2) * (rowH + gap))
                 (Button.view ui id { Button.make title act with Variant = variant; Disabled = not enabled; Width = ValueSome half })
-        36.0f + 2.0f * rowH + 8.0f, Group (heading ui m area @ (actions ui m area |> List.rev |> List.mapi button))
+        36.0f + 2.0f * rowH + gap, Group (heading ui m area @ (actions ui m area |> List.rev |> List.mapi button))
 
     /// The key of the picture as rows of dots with their names, the rows as many as `w` pixels need: the height and the scene.
     let private phoneLegend (ui: Ui<Msg>) (area: string) (w: float32) : float32 * Scene =

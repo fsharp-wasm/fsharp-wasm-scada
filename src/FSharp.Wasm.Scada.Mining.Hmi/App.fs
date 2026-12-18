@@ -137,5 +137,6 @@ type App(text: ITextEngine, plant: Plant) =
     member this.Build(time: float32, size: Vec2) : Scene =
         if last >= 0.0f && time > last then model.Plant.Advance(float (time - last) * 0.001)
         last <- time
-        let ui : Ui<Msg> = { Theme = Theme.dark; Text = text; State = model.Ui; Time = time; Lift = Gui; Send = this.Dispatch }
+        let theme = if Page.isNarrow size.X then Theme.touch Theme.dark else Theme.dark
+        let ui : Ui<Msg> = { Theme = theme; Text = text; State = model.Ui; Time = time; Lift = Gui; Send = this.Dispatch }
         Mining.view ui model size
