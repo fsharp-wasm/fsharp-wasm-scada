@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- FSharp.Wasm.Telemetry: what a dashboard or a SCADA screen needs that is not drawing: the samples of a tag with their quality, the alarm of a tag as the state machine of ISA-18.2
        (limits with a deadband and a delay, active / acknowledged / returned, escalation, shelving), the tag database with priorities and areas, the alarm system of a plant (summary, counts, journal, acknowledging) and the compression of a history by deadband.  Pure functions of a sample and a
-       state; the effects (a horn, a log, a message) are the events they return.  Depends on the base library only; runs under .NET and as WasmGC and is tested both ways. -->
+       state; the effects (a horn, a log, a message) are the events they return.  Depends on the base library and the persistent structures of the core (the journal); runs under .NET and as WasmGC and is tested both ways. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>preview</LangVersion>
@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" />
+    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Persist/FSharp.Wasm.Persist.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Alarm.fs" />

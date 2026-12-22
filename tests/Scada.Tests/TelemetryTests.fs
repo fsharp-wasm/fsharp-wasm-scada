@@ -198,6 +198,24 @@ let alarms =
             for k in 0 .. 999 do
                 busy <- Alarms.step (float k) (readings [ "TI-301", (if k % 2 = 0 then 85.0 else 60.0) ]) [||] busy
             Expect.equal busy.Journal.Length Alarms.journalLimit "no more than the limit is kept"
+        testCase "the history of a tag is the chain of that tag, newest first, and a version someone holds stays as it was" <| fun () ->
+            let a = run [ (1.0, [ "TI-301", 85.0 ]); (2.0, [ "TI-301", 85.0; "LI-302", 90.0 ]); (3.0, [ "TI-301", 95.0; "LI-302", 90.0 ]) ]
+            Expect.equal (Alarms.history "TI-301" a |> List.map (fun e -> string e.Kind, string e.Level)) [ "Escalated", "HighHigh"; "Raised", "High" ] "the tag's own two entries"
+            Expect.equal (Alarms.history "LI-302" a |> List.length) 1 "the other tag's one"
+            Expect.equal (Alarms.history "FI-501" a) [] "a tag that had nothing to say"
+            Expect.equal (Alarms.history "nobody" a) [] "a tag that is not in the plant"
+            let before = a.Journal.Length
+            let later = Alarms.acknowledgeAll 4.0 a
+            Expect.equal (a.Journal.Length, later.Journal.Length > before) (before, true) "the version that was held did not change"
+        testCase "a plant that runs for long does not grow the journal for ever: it is rebuilt from the newest entries, and the history of a tag stays right" <| fun () ->
+            let mutable busy = Alarms.create plant
+            for k in 0 .. 9999 do
+                busy <- Alarms.step (float k) (readings [ "TI-301", (if k % 2 = 0 then 85.0 else 60.0) ]) [||] busy
+            let kept = FSharp.Wasm.Persist.Journal.count busy.Log
+            Expect.isTrue (kept <= 2 * Alarms.retention) "never more than twice the retention"
+            Expect.isTrue (kept >= Alarms.retention) "never fewer than the retention"
+            Expect.equal (Alarms.history "TI-301" busy |> List.length) kept "every entry is of that tag, and all of them are on its chain"
+            Expect.equal (Alarms.history "TI-301" busy |> List.truncate 3 |> List.map (fun e -> e.Time)) [ 9999.0; 9998.0; 9997.0 ] "the newest first"
         testCase "the fraction of a tag is where its value lies on the range of the instrument" <| fun () ->
             Expect.equal (Tag.fraction plant.[1] 60.0) 0.5 "half"
             Expect.equal (Tag.fraction plant.[1] 200.0) 1.0 "above"
