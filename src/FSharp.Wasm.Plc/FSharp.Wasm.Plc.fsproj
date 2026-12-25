@@ -16,9 +16,9 @@
     <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" />
-    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Data/FSharp.Wasm.Data.fsproj" />
-    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Actors/FSharp.Wasm.Actors.fsproj" />
+    <PackageReference Include="FSharp.Wasm.Core" />
+    <PackageReference Include="FSharp.Wasm.Data" />
+    <PackageReference Include="FSharp.Wasm.Actors" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Syntax.fs" />

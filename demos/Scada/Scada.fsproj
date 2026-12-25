@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../lib/runtime/src/FSharpWasmRuntime.fsproj" />
+    <PackageReference Include="FSharpWasmRuntime" />
     <ProjectReference Include="../../src/FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <ProjectReference Include="../../src/FSharp.Wasm.Scada.Hmi/FSharp.Wasm.Scada.Hmi.fsproj" />
     <Compile Include="Scada.fs" />

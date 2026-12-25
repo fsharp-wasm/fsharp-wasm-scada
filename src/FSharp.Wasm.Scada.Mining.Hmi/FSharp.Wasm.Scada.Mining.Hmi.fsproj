@@ -14,10 +14,10 @@
     <ProjectReference Include="../FSharp.Wasm.Scada.Mining/FSharp.Wasm.Scada.Mining.fsproj" />
     <ProjectReference Include="../FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
     <ProjectReference Include="../FSharp.Wasm.Scada.ControlRoom/FSharp.Wasm.Scada.ControlRoom.fsproj" />
-    <ProjectReference Include="../../lib/gui/src/FSharp.Gui/FSharp.Gui.fsproj" />
-    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Charts/FSharp.Graphics.Charts.fsproj" />
-    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Plot/FSharp.Graphics.Plot.fsproj" />
-    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Icons/FSharp.Graphics.Icons.fsproj" />
+    <PackageReference Include="FSharp.Gui" />
+    <PackageReference Include="FSharp.Graphics.Charts" />
+    <PackageReference Include="FSharp.Graphics.Plot" />
+    <PackageReference Include="FSharp.Graphics.Icons" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Glyphs.fs" />
