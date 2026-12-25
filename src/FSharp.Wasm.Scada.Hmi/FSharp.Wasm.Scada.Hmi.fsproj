@@ -11,7 +11,7 @@
     <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../lib/runtime/src/FSharpWasmRuntime.fsproj" />
+    <PackageReference Include="FSharpWasmRuntime" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Draw.fs" />

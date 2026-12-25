@@ -19,25 +19,21 @@ that edits, downloads, watches and forces a program. The same sources run under 
 | `src/FSharp.Wasm.Scada.Hmi` | what a process picture is drawn with on a 2D canvas (through the runtime's `Browser.Canvas`): the brand as the page has it, numbers and text for values, the parts of a plant (belt, roll, tank, pipe, valve, lamp, reading) and what a page of them needs; see [docs/hmi.md](docs/hmi.md) |
 | `demos/Scada`, `demos/Plc` | the control room of four plants (alarms from Telemetry) and a sand sorting plant run by a Structured Text program (the controller is the PLC); the pages are in fsharp-wasm-runtime, which builds the modules from here (`FSHARP_WASM_SCADA_DIR`) |
 | `tests/Scada.Tests`, `tests/Scada.WasmTests` | the suites, written with Wasmecto: run under .NET and compiled to WebAssembly GC, the same sources |
-| `lib/fsharp-wasm-core`, `lib/graphics`, `lib/runtime`, `lib/wasmecto` | submodules: the base library and the supervisor, the instruments and charts, the JavaScript glue, the test framework |
 
 ## Build and run
 
-```bash
-git submodule update --init
-source build/env.sh                                    # FSHARP_WASM_CORE_DIR
+No submodules: the libraries of the platform (the base library and the supervisor, the instruments and charts, the test framework) are NuGet packages at one version (`FwVersion` in `Directory.Build.targets`), and the compiler
+is the .NET tool of `.config/dotnet-tools.json`.
 
+```bash
 bash build/test.sh dotnet                              # the suites under .NET
 dotnet build FSharp.Wasm.Scada.slnx -c Release         # libraries and demos under .NET
 
-# as WebAssembly GC: a compiler, and wasm-tools on the PATH
-export FSHARP_WASM_BIN=/path/to/fsharp-wasm            # the binary of a release, or
-export FSHARP_WASM_DIR=/path/to/fsharp-wasm            # a checkout (needs FSHARP_COMPILER, the patched fsc.dll)
+# as WebAssembly GC: wasm-tools on the PATH, and a checkout of fsharp-wasm for the runner of the suites (tests/Wasm/run.mjs)
+export FSHARP_WASM_DIR=/path/to/fsharp-wasm
 bash build/test.sh wasm
-bash build/build.sh                                    # dist/demos/<Name>/<Name>.wasm
+bash build/build.sh                                    # dist/demos/<Name>/<Name>.wasm (dotnet tool restore, then the compiler)
 ```
-
-The compiler is deliberately not a submodule: the siblings of fsharp-wasm take it as a release binary.
 
 ## What it is not
 

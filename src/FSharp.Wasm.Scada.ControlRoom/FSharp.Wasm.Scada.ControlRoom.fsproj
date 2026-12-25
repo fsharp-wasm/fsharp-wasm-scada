@@ -14,8 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="../FSharp.Wasm.Telemetry/FSharp.Wasm.Telemetry.fsproj" />
     <ProjectReference Include="../FSharp.Wasm.Scada.Mimic/FSharp.Wasm.Scada.Mimic.fsproj" />
-    <ProjectReference Include="../../lib/gui/src/FSharp.Gui/FSharp.Gui.fsproj" />
-    <ProjectReference Include="../../lib/graphics/src/FSharp.Graphics.Charts/FSharp.Graphics.Charts.fsproj" />
+    <PackageReference Include="FSharp.Gui" />
+    <PackageReference Include="FSharp.Graphics.Charts" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Look.fs" />

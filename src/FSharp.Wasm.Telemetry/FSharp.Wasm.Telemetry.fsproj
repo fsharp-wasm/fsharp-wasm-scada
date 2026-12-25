@@ -14,8 +14,8 @@
     <NoWarn>$(NoWarn);NU1900;NETSDK1188</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Core/FSharp.Wasm.Core.fsproj" />
-    <ProjectReference Include="../../lib/fsharp-wasm-core/FSharp.Wasm.Persist/FSharp.Wasm.Persist.fsproj" />
+    <PackageReference Include="FSharp.Wasm.Core" />
+    <PackageReference Include="FSharp.Wasm.Persist" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Alarm.fs" />
