@@ -15,7 +15,7 @@ for name in "${@:-Scada Plc Mining}"; do
     OUT="$ROOT/dist/demos/$n"; mkdir -p "$OUT"
     # the compiler wants the reference assemblies of the project references on disk
     dotnet build "$ROOT/demos/$n" -c Release --nologo -v q > /dev/null
-    dotnet fsharp-wasm "$ROOT/demos/$n" --outDir "$OUT" --noCache
+    ${FW_WASM:-dotnet fsharp-wasm} "$ROOT/demos/$n" --outDir "$OUT" --noCache
     for f in "$OUT"/*.wasm; do wasm-tools validate "$f" --features all; echo "built: $f ($(wc -c < "$f") bytes)"; done
   done
 done
