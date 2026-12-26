@@ -15,11 +15,21 @@ jobs:
   # The libraries and their suites under .NET.
   dotnet:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # main and a pull request into main: the versions the repository names; everything else also against the latest layers (tools/fw/latest.sh)
+        fw: ${{ fromJSON(github.ref_name != 'main' && github.base_ref != 'main' && '["pinned","latest"]' || '["pinned"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      - name: The latest layers
+        if: matrix.fw == 'latest'
+        run: |
+          git clone -q --depth 1 --branch develop https://github.com/fsharp-wasm/fsharp-wasm-core "$RUNNER_TEMP/fw/fsharp-wasm-core"
+          bash "$RUNNER_TEMP/fw/fsharp-wasm-core/tools/fw/latest.sh" --fetch >> "$GITHUB_ENV"
       - name: Build
         run: dotnet build FSharp.Wasm.Scada.slnx -c Release
       - name: Suites under .NET
@@ -28,6 +38,11 @@ jobs:
   # The same suites compiled by fsharp-wasm to WebAssembly GC and run in Node; the demos as modules, driven in Chromium.
   wasm:
     runs-on: ubuntu-24.04   # Playwright does not support chromium on ubuntu-latest (26.04) yet
+    strategy:
+      fail-fast: false
+      matrix:
+        # main and a pull request into main: the versions the repository names; everything else also against the latest layers (tools/fw/latest.sh)
+        fw: ${{ fromJSON(github.ref_name != 'main' && github.base_ref != 'main' && '["pinned","latest"]' || '["pinned"]') }}
     steps:
       - uses: actions/checkout@v6
 
@@ -49,6 +64,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       # a fixed version (the one the checks were made with); no call to the GitHub API, whose unauthenticated limit failed this step on main
+      - name: The latest layers
+        if: matrix.fw == 'latest'
+        run: |
+          git clone -q --depth 1 --branch develop https://github.com/fsharp-wasm/fsharp-wasm-core "$RUNNER_TEMP/fw/fsharp-wasm-core"
+          bash "$RUNNER_TEMP/fw/fsharp-wasm-core/tools/fw/latest.sh" --fetch >> "$GITHUB_ENV"
       - name: Install wasm-tools
         env:
           WASM_TOOLS: 1.263.0
