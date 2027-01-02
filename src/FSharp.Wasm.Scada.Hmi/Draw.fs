@@ -34,18 +34,8 @@ let clamp (lo: float) (hi: float) (v: float) : float = max lo (min hi v)
 let fmod (x: float) (m: float) : float = x - Math.Floor(x / m) * m
 let step01 (v: float) : float = clamp 0.0 1.0 v
 
-/// 12.3 with one decimal, 12 with none: text for a value (no culture, no surprises).
-let fmt (decimals: int) (v: float) : string =
-    let p = if decimals <= 0 then 1.0 elif decimals = 1 then 10.0 else 100.0
-    // 64 bits: a value of a few billion times ten is more than an int holds (it was written as 214748364.7 for a billion)
-    let n = int64 (Math.Round(Math.Abs v * p))
-    let sign = if v < 0.0 && n <> 0L then "-" else ""
-    if decimals <= 0 then sign + string n
-    else
-        let whole = n / int64 p
-        let frac = int (n % int64 p)
-        let fracText = if decimals = 1 then string frac else (if frac < 10 then "0" + string frac else string frac)
-        sign + string whole + "." + fracText
+/// 12.3 with one decimal, 12 with none (at most two): text for a value, `Data.Format.fixedPoint` (half is rounded up, a negative that rounds to zero has no minus, a value that is not a number is "–", an infinity is "∞").
+let fmt (decimals: int) (v: float) : string = FSharp.Wasm.Data.Format.fixedPoint (max 0 (min 2 decimals)) v
 
 let clock (t: float) : string =
     let s = int t

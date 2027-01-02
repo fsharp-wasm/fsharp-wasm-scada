@@ -18,7 +18,16 @@ let suites =
             Expect.equal (Draw.fmt 0 3.0e9) "3000000000" "three billion, none"
             Expect.equal (Draw.fmt 2 2.5e8) "250000000.00" "two decimals"
             Expect.equal (Draw.fmt 1 -4.0e9) "-4000000000.0" "negative"
-        testCase "half is rounded to even, as it was (the move to Data.Format will round it up: one behaviour change, to be announced then)" <| fun () ->
-            Expect.equal (Draw.fmt 0 12.5) "12" "12.5"
+        testCase "half is rounded up, as every writer of the platform does (it was rounded to even here: 12.5 was 12, 0.5 was 0)" <| fun () ->
+            Expect.equal (Draw.fmt 0 12.5) "13" "12.5"
             Expect.equal (Draw.fmt 0 13.5) "14" "13.5"
+            Expect.equal (Draw.fmt 0 0.5) "1" "0.5"
+            Expect.equal (Draw.fmt 1 0.25) "0.3" "0.25"
+            Expect.equal (Draw.fmt 0 -12.5) "-13" "away from zero"
+        testCase "a value that is not a number is a dash, infinity is a sign and the infinity, and more than two decimals are two" <| fun () ->
+            Expect.equal (Draw.fmt 1 nan) "–" "nan"
+            Expect.equal (Draw.fmt 1 infinity) "∞" "infinity"
+            Expect.equal (Draw.fmt 0 -infinity) "-∞" "minus infinity"
+            Expect.equal (Draw.fmt 5 1.23456) "1.23" "capped at two"
+            Expect.equal (Draw.fmt -1 7.6) "8" "negative decimals are none"
       ] ]

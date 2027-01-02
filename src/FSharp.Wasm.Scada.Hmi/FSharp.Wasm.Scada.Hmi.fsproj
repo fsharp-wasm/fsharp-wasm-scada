@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="FSharpWasmRuntime" />
+    <PackageReference Include="FSharp.Wasm.Data" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Draw.fs" />
