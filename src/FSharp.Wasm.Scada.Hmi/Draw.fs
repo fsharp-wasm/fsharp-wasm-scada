@@ -37,12 +37,13 @@ let step01 (v: float) : float = clamp 0.0 1.0 v
 /// 12.3 with one decimal, 12 with none: text for a value (no culture, no surprises).
 let fmt (decimals: int) (v: float) : string =
     let p = if decimals <= 0 then 1.0 elif decimals = 1 then 10.0 else 100.0
-    let n = int (Math.Round(Math.Abs v * p))
-    let sign = if v < 0.0 && n <> 0 then "-" else ""
+    // 64 bits: a value of a few billion times ten is more than an int holds (it was written as 214748364.7 for a billion)
+    let n = int64 (Math.Round(Math.Abs v * p))
+    let sign = if v < 0.0 && n <> 0L then "-" else ""
     if decimals <= 0 then sign + string n
     else
-        let whole = n / int p
-        let frac = n % int p
+        let whole = n / int64 p
+        let frac = int (n % int64 p)
         let fracText = if decimals = 1 then string frac else (if frac < 10 then "0" + string frac else string frac)
         sign + string whole + "." + fracText
 
